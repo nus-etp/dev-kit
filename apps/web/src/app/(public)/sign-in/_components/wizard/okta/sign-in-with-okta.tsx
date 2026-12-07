@@ -21,11 +21,15 @@ export const SignInWithOkta = () => {
         </p>
       )}
 
-      <form method="post" action={OKTA_LOGIN_API_ROUTE}>
-        <Button type="submit" size="sm" variant="outline" className="w-full">
-          Sign in with Okta
-        </Button>
-      </form>
+      <Button
+        size="sm"
+        variant="outline"
+        onPress={() => {
+          window.location.href = OKTA_LOGIN_API_ROUTE
+        }}
+      >
+        Sign in with Okta
+      </Button>
     </div>
   )
 }

@@ -21,11 +21,15 @@ export const SignInWithGoogle = () => {
         </p>
       )}
 
-      <form method="post" action={GOOGLE_LOGIN_API_ROUTE}>
-        <Button type="submit" size="sm" variant="outline" className="w-full">
-          Sign in with Google
-        </Button>
-      </form>
+      <Button
+        size="sm"
+        variant="outline"
+        onPress={() => {
+          window.location.href = GOOGLE_LOGIN_API_ROUTE
+        }}
+      >
+        Sign in with Google
+      </Button>
     </div>
   )
 }

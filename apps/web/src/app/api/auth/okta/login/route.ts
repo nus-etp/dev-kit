@@ -1,5 +1,5 @@
-import { notFound } from 'next/navigation'
-import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
 
 import * as oidc from 'openid-client'
 
@@ -33,7 +33,7 @@ const tempCookieOptions = {
  * per-login secrets, stashes them in httpOnly cookies, and redirects the
  * browser to Okta's authorization endpoint.
  */
-export const POST = async (request: Request) => {
+export const GET = async (request: Request) => {
   // SSO is a non-production option: only email OTP login is exposed in production.
   if (env.NEXT_PUBLIC_APP_ENV === 'production') {
     notFound()
@@ -57,16 +57,16 @@ export const POST = async (request: Request) => {
     nonce,
   })
 
-  const response = NextResponse.redirect(authUrl.href, 303)
-
-  response.cookies.set(OKTA_VERIFIER_COOKIE, codeVerifier, tempCookieOptions)
-  response.cookies.set(OKTA_STATE_COOKIE, state, tempCookieOptions)
-  response.cookies.set(OKTA_NONCE_COOKIE, nonce, tempCookieOptions)
+  const cookieStore = await cookies()
+  cookieStore.set(OKTA_VERIFIER_COOKIE, codeVerifier, tempCookieOptions)
+  cookieStore.set(OKTA_STATE_COOKIE, state, tempCookieOptions)
+  cookieStore.set(OKTA_NONCE_COOKIE, nonce, tempCookieOptions)
 
   logger.info({
     message: 'Redirecting to Okta for authorization',
     action: 'okta.login',
   })
 
-  return response
+  // redirect() throws NEXT_REDIRECT; the cookies set above are flushed with it.
+  redirect(authUrl.href)
 }

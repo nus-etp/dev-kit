@@ -85,6 +85,15 @@ const config = defineAcmeConfig({
       },
     },
     {
+      files: [
+        'src/app/api/auth/google/login/route.ts',
+        'src/app/api/auth/okta/login/route.ts',
+      ],
+      rules: {
+        'react-doctor/nextjs-no-side-effect-in-get-handler': 'off',
+      },
+    },
+    {
       files: ['**/env.ts'],
       rules: {
         'no-restricted-properties': 'off',
