@@ -32,6 +32,20 @@ export const startDatabase = async () => {
   return dbContainer
 }
 
+const executeInOrder = async (
+  client: PrismaClient,
+  statements: string[]
+): Promise<void> => {
+  const [first, ...rest] = statements
+
+  if (first === undefined) {
+    return
+  }
+
+  await client.$executeRawUnsafe(first)
+  await executeInOrder(client, rest)
+}
+
 export const applyMigrations = async (container: DatabaseContainer) => {
   const connectionString = getPostgresConnectionString(container)
 
@@ -61,7 +75,7 @@ export const applyMigrations = async (container: DatabaseContainer) => {
     readFileSync(`${prismaMigrationDir}/${file}/migration.sql`, 'utf-8')
   )
 
-  await client.$executeRawUnsafe(migrations.join('\n'))
+  await executeInOrder(client, migrations)
   console.log(`Applied migrations: ${migrationNames.join(', ')}`)
 }
 

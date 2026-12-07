@@ -70,6 +70,20 @@ const prismaMigrationDir = path.join(
 )
 
 // Running migrations manually; if using `dd-trace`, it intercepts `exec` usage and prevents runs
+const executeInOrder = async (
+  client: PrismaClient,
+  statements: string[]
+): Promise<void> => {
+  const [first, ...rest] = statements
+
+  if (first === undefined) {
+    return
+  }
+
+  await client.$executeRawUnsafe(first)
+  await executeInOrder(client, rest)
+}
+
 const applyMigrations = async (client: PrismaClient) => {
   const migrations = readdirSync(prismaMigrationDir)
     .toSorted()
@@ -77,7 +91,7 @@ const applyMigrations = async (client: PrismaClient) => {
     .filter((name) => statSync(name).isDirectory())
     .map((name) => readFileSync(`${name}/migration.sql`, 'utf-8'))
 
-  await client.$executeRawUnsafe(migrations.join('\n'))
+  await executeInOrder(client, migrations)
 }
 
 const db = new PrismaClient({
