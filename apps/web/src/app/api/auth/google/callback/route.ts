@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import * as oidc from 'openid-client'
+import { z } from 'zod'
 
 import { AUTHED_ROOT_ROUTE, LOGIN_ROUTE } from '~/constants'
 import { createLogger } from '~/lib/logger'
@@ -16,12 +17,18 @@ import { getSession } from '~/server/session'
 
 const LOGIN_ERROR_ROUTE = `${LOGIN_ROUTE}?error=google`
 
+const idTokenClaimsSchema = z.object({
+  sub: z.string().min(1),
+  email: z.string().min(1),
+  name: z.string().optional().catch(undefined),
+})
+
 /**
  * Handles the redirect back from Google: validates state/nonce, exchanges the
  * authorization code for tokens (PKCE), upserts the user from the verified
  * id_token claims, and starts an iron-session.
  */
-export async function GET(request: Request) {
+export const GET = async (request: Request) => {
   const logger = createLogger({
     path: 'google-callback',
     headers: request.headers,
@@ -41,7 +48,11 @@ export async function GET(request: Request) {
   let destination = AUTHED_ROOT_ROUTE
 
   try {
-    if (!codeVerifier || !expectedState || !expectedNonce) {
+    if (
+      codeVerifier === undefined ||
+      expectedState === undefined ||
+      expectedNonce === undefined
+    ) {
       throw new Error('Missing Google login cookies (expired or tampered)')
     }
 
@@ -57,16 +68,15 @@ export async function GET(request: Request) {
       }
     )
 
-    const claims = tokens.claims()
-    const email = typeof claims?.email === 'string' ? claims.email : undefined
+    const claimsResult = idTokenClaimsSchema.safeParse(tokens.claims())
 
-    if (!claims?.sub || !email) {
+    if (!claimsResult.success) {
       throw new Error('Google id_token is missing required sub/email claims')
     }
 
-    const name = typeof claims.name === 'string' ? claims.name : null
+    const { sub, email, name } = claimsResult.data
 
-    const user = await loginUserByGoogle({ sub: claims.sub, email, name })
+    const user = await loginUserByGoogle({ sub, email, name: name ?? null })
 
     const session = await getSession()
     session.userId = user.id
@@ -81,7 +91,7 @@ export async function GET(request: Request) {
     logger.error({
       message: 'Google login failed',
       action: 'google.callback',
-      error: error,
+      error,
     })
     destination = LOGIN_ERROR_ROUTE
   }

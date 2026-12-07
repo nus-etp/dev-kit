@@ -24,6 +24,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+const LOG_IN_LABEL = /log in/iu
+
 export const LoginStep: Story = {}
 
 export const LoginStepRequiredError: Story = {
@@ -44,7 +46,7 @@ export const LoginStepLoading: Story = {
     },
   },
   play: async ({ canvas, userEvent }) => {
-    const emailInput = canvas.getByLabelText(/log in/i)
+    const emailInput = canvas.getByLabelText(LOG_IN_LABEL)
     const submitButton = canvas.getByRole('button', { name: 'Get OTP' })
 
     await userEvent.type(emailInput, 'example@nus.edu.sg')
@@ -54,7 +56,7 @@ export const LoginStepLoading: Story = {
 
 export const VerifyOtpStep: Story = {
   play: async ({ canvas, userEvent }) => {
-    const emailInput = canvas.getByLabelText(/log in/i)
+    const emailInput = canvas.getByLabelText(LOG_IN_LABEL)
     const submitButton = canvas.getByRole('button', { name: 'Get OTP' })
 
     await userEvent.type(emailInput, 'example@nus.edu.sg')
@@ -68,7 +70,7 @@ export const VerifyOtpStepError: Story = {
     await waitFor(async () => {
       const submitButton = canvas.getByRole('button', { name: 'Log in' })
 
-      return userEvent.click(submitButton)
+      await userEvent.click(submitButton)
     })
   },
 }

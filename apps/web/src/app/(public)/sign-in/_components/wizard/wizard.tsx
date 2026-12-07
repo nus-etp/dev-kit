@@ -1,7 +1,7 @@
 import { SignInWizardProvider } from './context'
-import { EmailFlow } from './email'
-import { SignInWithGoogle } from './google'
-import { SignInWithOkta } from './okta'
+import { EmailFlow } from './email/email-flow'
+import { SignInWithGoogle } from './google/sign-in-with-google'
+import { SignInWithOkta } from './okta/sign-in-with-okta'
 
 import { env } from '~/env'
 
@@ -23,9 +23,9 @@ export const SignInWizard = () => {
         {ssoEnabled && (
           <>
             <div className="flex items-center gap-3" aria-hidden>
-              <span className="border-base-divider-strong flex-1 border-t" />
-              <span className="text-base-content-medium text-xs">or</span>
-              <span className="border-base-divider-strong flex-1 border-t" />
+              <span className="flex-1 border-t border-base-divider-strong" />
+              <span className="text-xs text-base-content-medium">or</span>
+              <span className="flex-1 border-t border-base-divider-strong" />
             </div>
 
             <SignInWithGoogle />

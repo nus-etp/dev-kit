@@ -2,8 +2,8 @@ import { tracer } from 'dd-trace'
 
 import { env } from './env'
 
-export function initTracer({ service }: { service?: string } = {}) {
-  if (!service) {
+export const initTracer = ({ service }: { service?: string } = {}) => {
+  if (service === undefined || service === '') {
     return
   }
 

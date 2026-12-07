@@ -26,13 +26,14 @@ describe('meRouter', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        select: { id: true },
       })
 
       const ctx = createTestContext({ session: { userId: testUser.id } })
       const caller = createTestCaller(ctx)
       const result = await caller.me.get()
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         id: testUser.id,
         email: 'test@example.com',
         name: 'Test User',
@@ -58,6 +59,7 @@ describe('meRouter', () => {
           email: 'user1@example.com',
           name: 'User One',
         },
+        select: { id: true },
       })
 
       const user2 = await db.user.create({
@@ -65,6 +67,7 @@ describe('meRouter', () => {
           email: 'user2@example.com',
           name: 'User Two',
         },
+        select: { id: true },
       })
 
       // Authenticate as user2
@@ -72,7 +75,7 @@ describe('meRouter', () => {
       const caller = createTestCaller(ctx)
       const result = await caller.me.get()
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         id: user2.id,
         email: 'user2@example.com',
         name: 'User Two',

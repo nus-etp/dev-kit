@@ -1,18 +1,23 @@
 import { readFileSync } from 'node:fs'
 
 import { createJiti } from 'jiti'
+import { z } from 'zod'
 
 // Single source of truth for the app version: the monorepo root package.json.
 // Surfaced to the client as NEXT_PUBLIC_APP_VERSION (used by the version-check
 // banner and the footer) unless explicitly overridden in the environment.
 // The starter kit itself is intentionally unversioned — child apps add a
 // `version` field (e.g. via the /release skill) and it flows through here.
-const { version } = JSON.parse(
-  readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')
-)
+const { version } = z
+  .object({ version: z.string().optional() })
+  .parse(
+    JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')
+    )
+  )
 
-if (version) {
-  process.env.NEXT_PUBLIC_APP_VERSION ||= version
+if (version !== undefined && version !== '') {
+  process.env.NEXT_PUBLIC_APP_VERSION ??= version
 }
 
 const jiti = createJiti(import.meta.url)
@@ -22,7 +27,7 @@ await jiti.import('./src/env')
 
 /** @type {import("next").NextConfig} */
 const config = {
-  distDir: process.env.NEXT_DIST_DIR || '.next',
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   experimental: {
     // Limits body size in our endpoints.
     // Only affects route matches in proxy.ts, so you must be careful to not remove matches in that file

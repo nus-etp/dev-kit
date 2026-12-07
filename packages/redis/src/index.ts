@@ -2,9 +2,12 @@ import Redis from 'ioredis'
 
 import { env } from './env'
 
-const globalForRedis = global as unknown as {
-  redis: ReturnType<typeof createRedisClient> | undefined
+declare global {
+  var redis: ReturnType<typeof createRedisClient> | undefined
 }
+
+const isSet = (value: string | undefined): value is string =>
+  value !== undefined && value !== ''
 
 // Shared options regardless of whether we connect via URL or discrete fields.
 const sharedOptions = {
@@ -15,7 +18,7 @@ const sharedOptions = {
 } as const
 
 const createRedisClient = (): Redis | null => {
-  if (!env.REDIS_URL && !env.CACHE_HOSTNAME) {
+  if (!isSet(env.REDIS_URL) && !isSet(env.CACHE_HOSTNAME)) {
     console.warn(
       '!!!! Neither REDIS_URL nor CACHE_HOSTNAME is set, Redis client will not be created. !!!!'
     )
@@ -25,7 +28,7 @@ const createRedisClient = (): Redis | null => {
 
   // Prefer a full connection string (e.g. Upstash). ioredis parses the URL and
   // automatically enables TLS for the `rediss://` scheme.
-  const redisClient = env.REDIS_URL
+  const redisClient = isSet(env.REDIS_URL)
     ? new Redis(env.REDIS_URL, sharedOptions)
     : new Redis({
         host: env.CACHE_HOSTNAME,
@@ -43,6 +46,4 @@ const createRedisClient = (): Redis | null => {
 }
 
 export const redis =
-  globalForRedis.redis === undefined
-    ? createRedisClient()
-    : globalForRedis.redis
+  globalThis.redis === undefined ? createRedisClient() : globalThis.redis

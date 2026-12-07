@@ -10,7 +10,7 @@ import {
  * by browsers — `proxy.ts` rewrites here when a client negotiates
  * `Accept: text/markdown`, passing the original pathname as `?path=`.
  */
-export function GET(req: NextRequest): Response {
+export const GET = (req: NextRequest): Response => {
   const path = req.nextUrl.searchParams.get('path') ?? '/'
 
   if (!hasMarkdownVersion(path)) {
@@ -20,7 +20,7 @@ export function GET(req: NextRequest): Response {
     })
   }
 
-  const body = markdownDocuments[path] ?? ''
+  const body = markdownDocuments[path]
 
   return new Response(body, {
     status: 200,

@@ -16,20 +16,16 @@ export const SignInWithOkta = () => {
   return (
     <div className="flex flex-col gap-2">
       {error === 'okta' && (
-        <p className="text-utility-feedback-critical text-sm" role="alert">
+        <p className="text-sm text-utility-feedback-critical" role="alert">
           Something went wrong signing in with Okta. Please try again.
         </p>
       )}
 
-      <Button
-        size="sm"
-        variant="outline"
-        onPress={() => {
-          window.location.href = OKTA_LOGIN_API_ROUTE
-        }}
-      >
-        Sign in with Okta
-      </Button>
+      <form method="post" action={OKTA_LOGIN_API_ROUTE}>
+        <Button type="submit" size="sm" variant="outline" className="w-full">
+          Sign in with Okta
+        </Button>
+      </form>
     </div>
   )
 }

@@ -6,15 +6,24 @@ import {
   QueryClient,
 } from '@tanstack/react-query'
 import { isTRPCClientError } from '@trpc/client'
-import SuperJSON from 'superjson'
+import { deserialize, serialize } from 'superjson'
 
-import { SIGN_OUT_API_ROUTE } from '~/constants'
+import { LOGIN_ROUTE, SIGN_OUT_API_ROUTE } from '~/constants'
 import { trpcHandleableErrorCodeSchema } from '~/validators/trpc'
 
-function handleTRPCError(error: Error): boolean {
+const signOut = async () => {
+  try {
+    await fetch(SIGN_OUT_API_ROUTE, { method: 'POST' })
+  } finally {
+    window.location.assign(LOGIN_ROUTE)
+  }
+}
+
+const handleTRPCError = (error: Error): boolean => {
   if (!isTRPCClientError(error)) {
     return false
   }
+
   const result = trpcHandleableErrorCodeSchema.safeParse(error)
 
   if (!result.success) {
@@ -22,8 +31,9 @@ function handleTRPCError(error: Error): boolean {
   }
 
   const { code } = result.data.data
+
   if (code === 'UNAUTHORIZED') {
-    window.location.href = SIGN_OUT_API_ROUTE
+    void signOut()
 
     return true
   }
@@ -57,7 +67,7 @@ export const createQueryClient = () =>
           if (handleTRPCError(error)) {
             return
           }
-          // TODO: Log the error to an error reporting service
+
           console.error('>>> Error in mutation', error)
 
           if (isTRPCClientError(error)) {
@@ -65,13 +75,16 @@ export const createQueryClient = () =>
 
             if (result.success) {
               const { code } = result.data.data
+
               if (code === 'FORBIDDEN') {
-                return toast.error(
-                  'You are not allowed to perform this action.'
-                )
+                toast.error('You are not allowed to perform this action.')
+
+                return
               }
 
-              return toast.error('The requested resource was not found.')
+              toast.error('The requested resource was not found.')
+
+              return
             }
           }
 
@@ -80,7 +93,7 @@ export const createQueryClient = () =>
         },
       },
       dehydrate: {
-        serializeData: SuperJSON.serialize,
+        serializeData: serialize,
         shouldDehydrateQuery: (query) =>
           defaultShouldDehydrateQuery(query) ||
           query.state.status === 'pending',
@@ -93,7 +106,7 @@ export const createQueryClient = () =>
           false,
       },
       hydrate: {
-        deserializeData: SuperJSON.deserialize,
+        deserializeData: deserialize,
       },
     },
   })

@@ -33,7 +33,14 @@ interface OktaEnv {
 const getOktaEnv = (): OktaEnv => {
   const { OKTA_ISSUER, OKTA_CLIENT_ID, OKTA_CLIENT_SECRET } = env
 
-  if (!OKTA_ISSUER || !OKTA_CLIENT_ID || !OKTA_CLIENT_SECRET) {
+  if (
+    OKTA_ISSUER === undefined ||
+    OKTA_ISSUER === '' ||
+    OKTA_CLIENT_ID === undefined ||
+    OKTA_CLIENT_ID === '' ||
+    OKTA_CLIENT_SECRET === undefined ||
+    OKTA_CLIENT_SECRET === ''
+  ) {
     throw new Error(
       'Okta SSO is not configured: set OKTA_ISSUER, OKTA_CLIENT_ID and OKTA_CLIENT_SECRET'
     )
@@ -50,19 +57,29 @@ const getOktaEnv = (): OktaEnv => {
 // discovery error doesn't poison every subsequent login.
 let configPromise: Promise<oidc.Configuration> | undefined
 
-export const getOktaConfig = async (): Promise<oidc.Configuration> => {
-  if (!configPromise) {
-    const { issuer, clientId, clientSecret } = getOktaEnv()
-    configPromise = oidc
-      .discovery(new URL(issuer), clientId, clientSecret)
-      .catch((error: unknown) => {
-        configPromise = undefined
-        throw error
-      })
+const discoverOktaConfig = async ({
+  issuer,
+  clientId,
+  clientSecret,
+}: OktaEnv): Promise<oidc.Configuration> => {
+  try {
+    return await oidc.discovery(new URL(issuer), clientId, clientSecret)
+  } catch (error) {
+    configPromise = undefined
+    throw error
   }
+}
 
-  return configPromise
+export const getOktaConfig = async (): Promise<oidc.Configuration> => {
+  configPromise ??= discoverOktaConfig(getOktaEnv())
+
+  return await configPromise
 }
 
 export const isOktaConfigured = (): boolean =>
-  Boolean(env.OKTA_ISSUER && env.OKTA_CLIENT_ID && env.OKTA_CLIENT_SECRET)
+  env.OKTA_ISSUER !== undefined &&
+  env.OKTA_ISSUER !== '' &&
+  env.OKTA_CLIENT_ID !== undefined &&
+  env.OKTA_CLIENT_ID !== '' &&
+  env.OKTA_CLIENT_SECRET !== undefined &&
+  env.OKTA_CLIENT_SECRET !== ''

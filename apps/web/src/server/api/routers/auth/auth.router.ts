@@ -7,14 +7,12 @@ export const authRouter = createTRPCRouter({
     const { sessionId, userId } = ctx.session
     ctx.session.destroy()
 
-    if (sessionId && userId) {
+    if (sessionId !== undefined && userId !== undefined) {
       ctx.logger.audit.authn.sessionTerminated({
         sessionId,
         userId,
         reason: 'logout',
       })
     }
-
-    return
   }),
 })

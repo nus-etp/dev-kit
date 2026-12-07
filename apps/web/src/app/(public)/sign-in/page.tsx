@@ -8,7 +8,7 @@ import { getSession } from '~/server/session'
 export default async function SignInPage() {
   const session = await getSession()
 
-  if (session.userId) {
+  if (session.userId !== undefined) {
     redirect(AUTHED_ROOT_ROUTE)
   }
 

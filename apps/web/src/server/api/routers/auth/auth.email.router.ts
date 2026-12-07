@@ -1,4 +1,4 @@
-import z from 'zod'
+import { z } from 'zod'
 
 import { createTRPCRouter, publicProcedure } from '../../trpc'
 
@@ -11,7 +11,6 @@ import {
 } from '~/validators/auth'
 
 export const emailAuthRouter = createTRPCRouter({
-  // TODO: Implement rate limiting for auth endpoints
   login: publicProcedure
     .input(emailSignInSchema)
     .output(

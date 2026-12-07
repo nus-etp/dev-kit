@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-
 import type { SlotsToClasses } from '@opengovsg/oui-theme'
 import {
   BiSolidCheckCircle,
@@ -7,66 +5,66 @@ import {
   BiSolidInfoCircle,
 } from 'react-icons/bi'
 
-import { mapPropsVariants } from '../utils'
 import type { InfoboxSlots, InfoboxVariantProps } from './infobox.styles'
 import { infoboxStyles } from './infobox.styles'
 
 interface InfoboxProps extends InfoboxVariantProps {
-  /**
-   * The content of the infobox.
-   */
   children: React.ReactNode
-  /**
-   * Icon to show on the left of the infobox.
-   * If not specified, a default icon will be used according to the infobox variant.
-   * Provide `null` to hide the icon.
-   */
   icon?: React.ReactNode | null
   className?: string
   classNames?: SlotsToClasses<InfoboxSlots>
 }
 
-export const Infobox = (originalProps: InfoboxProps) => {
-  const [props, variantProps] = mapPropsVariants(
-    originalProps,
-    infoboxStyles.variantKeys
-  )
+export const Infobox = ({
+  variant,
+  size,
+  icon: iconProp,
+  className,
+  classNames,
+  children,
+}: InfoboxProps) => {
+  const styles = infoboxStyles({ size, variant })
 
-  const styles = infoboxStyles(variantProps)
-
-  const icon = useMemo(() => {
-    // `null` hides the icon; `undefined` falls through to the variant default.
-    if (props.icon === null) {
+  const icon = (() => {
+    if (iconProp === null) {
       return null
     }
 
-    const iconClassName = styles.icon({ className: props.classNames?.icon })
+    const iconClassName = styles.icon({ className: classNames?.icon })
 
-    if (props.icon !== undefined) {
-      return <div className={iconClassName}>{props.icon}</div>
+    if (iconProp !== undefined) {
+      return <div className={iconClassName}>{iconProp}</div>
     }
 
-    switch (variantProps.variant) {
+    switch (variant) {
       case 'error': {
         return <BiSolidErrorCircle className={iconClassName} />
       }
+
       case 'success': {
         return <BiSolidCheckCircle className={iconClassName} />
       }
+
+      case 'info':
+      case 'warning':
+      case undefined: {
+        return <BiSolidInfoCircle className={iconClassName} />
+      }
+
       default: {
         return <BiSolidInfoCircle className={iconClassName} />
       }
     }
-  }, [props.classNames?.icon, props.icon, styles, variantProps.variant])
+  })()
 
   return (
     <div
       className={styles.base({
-        className: props.className ?? props.classNames?.base,
+        className: className ?? classNames?.base,
       })}
     >
       {icon}
-      {props.children}
+      {children}
     </div>
   )
 }

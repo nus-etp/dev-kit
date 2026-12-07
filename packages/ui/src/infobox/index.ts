@@ -1,3 +1,5 @@
-export * from './infobox'
+export { Infobox } from './infobox'
 
-export * from './infobox.styles'
+export { infoboxStyles } from './infobox.styles'
+
+export type { InfoboxSlots, InfoboxVariantProps } from './infobox.styles'

@@ -19,6 +19,15 @@ import {
 const mockedMailService = mock(mailService)
 const logger = mockDeep<Logger>()
 
+const repeat = async (times: number, action: () => Promise<void>) => {
+  if (times <= 0) {
+    return
+  }
+
+  await action()
+  await repeat(times - 1, action)
+}
+
 describe('auth.service', () => {
   beforeEach(async () => {
     await resetTables(['VerificationToken', 'User', 'Account'])
@@ -31,7 +40,7 @@ describe('auth.service', () => {
 
       const result = await emailLogin({ email, codeChallenge })
 
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         email,
         token: expect.any(String),
         otpPrefix: expect.any(String),
@@ -132,7 +141,7 @@ describe('auth.service', () => {
       // Should throw
       await expect(
         emailVerifyOtp({ email, token, codeVerifier: wrongVerifier, logger })
-      ).rejects.toThrow()
+      ).rejects.toThrow('Wrong OTP entered or OTP already used')
     })
 
     it('should throw error for non-existent codeChallenge', async () => {
@@ -142,7 +151,7 @@ describe('auth.service', () => {
 
       await expect(
         emailVerifyOtp({ email, token, codeVerifier, logger })
-      ).rejects.toThrow()
+      ).rejects.toThrow('Wrong OTP entered or OTP already used')
     })
 
     it('should reject a wrong OTP with wrong codeVerifier', async () => {
@@ -165,7 +174,7 @@ describe('auth.service', () => {
           codeVerifier: wrongVerifier,
           logger,
         })
-      ).rejects.toThrow()
+      ).rejects.toThrow('Wrong OTP entered or OTP already used')
     })
 
     it('should reject a wrong OTP with correct codeVerifier', async () => {
@@ -195,8 +204,7 @@ describe('auth.service', () => {
         codeChallenge,
       })
 
-      // Create a verification token with an old issuedAt date
-      const oldDate = add(new Date(), { seconds: -700 }) // 700 seconds ago (beyond 600s expiry)
+      const oldDate = add(new Date(), { seconds: -700 })
       await db.verificationToken.create({
         data: {
           identifier: vfnIdentifier,
@@ -219,18 +227,20 @@ describe('auth.service', () => {
       await emailLogin({ email, codeChallenge })
       const identifier = createVfnIdentifier({ email, codeChallenge })
 
-      // Make 2 failed attempts
-      for (let i = 1; i <= 2; i++) {
+      const failAndReadAttempts = async () => {
         await expect(
           emailVerifyOtp({ email, token: wrongToken, codeVerifier, logger })
-        ).rejects.toThrow()
+        ).rejects.toThrow('Token is invalid or has expired')
 
         const verificationToken = await db.verificationToken.findUnique({
           where: { identifier },
         })
 
-        expect(verificationToken?.attempts).toBe(i)
+        return verificationToken?.attempts
       }
+
+      await expect(failAndReadAttempts()).resolves.toBe(1)
+      await expect(failAndReadAttempts()).resolves.toBe(2)
     })
 
     it('should reject after too many failed attempts (>5)', async () => {
@@ -241,12 +251,11 @@ describe('auth.service', () => {
 
       await emailLogin({ email, codeChallenge })
 
-      // Make 5 failed attempts
-      for (let i = 0; i < 5; i++) {
+      await repeat(5, async () => {
         await expect(
           emailVerifyOtp({ email, token, codeVerifier, logger })
-        ).rejects.toThrow()
-      }
+        ).rejects.toThrow('Token is invalid or has expired')
+      })
 
       // 6th attempt should give TOO_MANY_REQUESTS
       await expect(
@@ -289,7 +298,7 @@ describe('auth.service', () => {
       // Second verification with same token should fail
       await expect(
         emailVerifyOtp({ email, token, codeVerifier, logger })
-      ).rejects.toThrow()
+      ).rejects.toThrow('Wrong OTP entered or OTP already used')
     })
   })
 })

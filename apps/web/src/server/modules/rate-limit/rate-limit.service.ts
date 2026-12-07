@@ -120,7 +120,7 @@ export const createRateLimitFingerprint = ({
   ipAddress: string | null
   path: string
 }) => {
-  if (userId) {
+  if (userId !== undefined && userId !== '') {
     return `userId:${userId}:${path}`
   }
 

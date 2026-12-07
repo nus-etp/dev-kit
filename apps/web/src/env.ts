@@ -1,6 +1,6 @@
 import { createEnv } from '@t3-oss/env-nextjs'
 import { vercel } from '@t3-oss/env-nextjs/presets-zod'
-import z from 'zod'
+import { z } from 'zod'
 
 export const env = createEnv({
   extends: [vercel()],
@@ -15,7 +15,7 @@ export const env = createEnv({
    */
   server: {
     PORT: z.coerce.number().default(3000),
-    OTP_EXPIRY: z.coerce.number().positive().optional().default(600), // OTP expiry time in seconds
+    OTP_EXPIRY: z.coerce.number().positive().optional().default(600),
     DATABASE_URL: z.url(),
     POSTMAN_API_KEY: z.string().optional(),
     SESSION_SECRET: z.string().min(32),

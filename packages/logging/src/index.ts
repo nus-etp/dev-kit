@@ -8,7 +8,7 @@ const service =
   process.env.DD_SERVICE ??
   (process.env.NEXT_PUBLIC_APP_NAME ?? 'starter-kit')
     .toLowerCase()
-    .replaceAll(/\s+/g, '-')
+    .replaceAll(/\s+/gu, '-')
 
 // Instantiate once per process. `createBaseLogger(scope)` builds a
 // request-scoped logger; `createBaseLogger.system(scope)` for request-less
@@ -21,7 +21,7 @@ export const createBaseLogger = createLogging({
   pretty: env.NODE_ENV === 'development',
 })
 
-export type { Logger }
+export type { Logger } from '@opengovsg/logging'
 
 export type ScopedLogger = Logger
 

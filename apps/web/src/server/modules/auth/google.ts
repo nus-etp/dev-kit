@@ -34,7 +34,12 @@ interface GoogleEnv {
 const getGoogleEnv = (): GoogleEnv => {
   const { GOOGLE_ISSUER, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = env
 
-  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
+  if (
+    GOOGLE_CLIENT_ID === undefined ||
+    GOOGLE_CLIENT_ID === '' ||
+    GOOGLE_CLIENT_SECRET === undefined ||
+    GOOGLE_CLIENT_SECRET === ''
+  ) {
     throw new Error(
       'Google SSO is not configured: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET'
     )
@@ -51,19 +56,27 @@ const getGoogleEnv = (): GoogleEnv => {
 // discovery error doesn't poison every subsequent login.
 let configPromise: Promise<oidc.Configuration> | undefined
 
-export const getGoogleConfig = async (): Promise<oidc.Configuration> => {
-  if (!configPromise) {
-    const { issuer, clientId, clientSecret } = getGoogleEnv()
-    configPromise = oidc
-      .discovery(new URL(issuer), clientId, clientSecret)
-      .catch((error: unknown) => {
-        configPromise = undefined
-        throw error
-      })
+const discoverGoogleConfig = async ({
+  issuer,
+  clientId,
+  clientSecret,
+}: GoogleEnv): Promise<oidc.Configuration> => {
+  try {
+    return await oidc.discovery(new URL(issuer), clientId, clientSecret)
+  } catch (error) {
+    configPromise = undefined
+    throw error
   }
+}
 
-  return configPromise
+export const getGoogleConfig = async (): Promise<oidc.Configuration> => {
+  configPromise ??= discoverGoogleConfig(getGoogleEnv())
+
+  return await configPromise
 }
 
 export const isGoogleConfigured = (): boolean =>
-  Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)
+  env.GOOGLE_CLIENT_ID !== undefined &&
+  env.GOOGLE_CLIENT_ID !== '' &&
+  env.GOOGLE_CLIENT_SECRET !== undefined &&
+  env.GOOGLE_CLIENT_SECRET !== ''

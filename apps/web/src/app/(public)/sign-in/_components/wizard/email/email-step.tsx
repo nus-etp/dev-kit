@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useTransition } from 'react'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from '@opengovsg/oui'
@@ -20,7 +20,7 @@ interface EmailStepProps {
 
 export const EmailStep = ({ onNext }: EmailStepProps) => {
   const { newChallenge } = useSignInWizard()
-  const [newChallengePending, setNewChallengePending] = useState(false)
+  const [isChallengePending, startChallengeTransition] = useTransition()
 
   const { handleSubmit, setError, control } = useForm({
     resolver: zodResolver(emailSignInSchema.omit({ codeChallenge: true })),
@@ -37,7 +37,9 @@ export const EmailStep = ({ onNext }: EmailStepProps) => {
 
   const loginMutation = useMutation(
     trpc.auth.email.login.mutationOptions({
-      onMutate: async () => setQueryError(''),
+      onMutate: async () => {
+        await setQueryError('')
+      },
       onSuccess: (res, req) => {
         onNext({
           email: res.email,
@@ -51,33 +53,38 @@ export const EmailStep = ({ onNext }: EmailStepProps) => {
     })
   )
 
-  const isPending = loginMutation.isPending || newChallengePending
+  const isPending = loginMutation.isPending || isChallengePending
+
+  const requestOtp = (email: string) => {
+    startChallengeTransition(async () => {
+      const codeChallenge = await newChallenge()
+
+      if (codeChallenge === null) {
+        toast.error(
+          'Something went wrong generating a sign-in challenge. Please try again.'
+        )
+
+        return
+      }
+
+      loginMutation.mutate({ email, codeChallenge })
+    })
+  }
+
+  const submitEmail = handleSubmit(({ email }) => {
+    if (isPending) {
+      return
+    }
+
+    requestOtp(email)
+  })
 
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(({ email }) => {
-        if (isPending) {
-          return
-        }
-        setNewChallengePending(true)
-        newChallenge()
-          .then((codeChallenge) => {
-            if (!codeChallenge) {
-              toast.error(
-                'Something went wrong generating a sign-in challenge. Please try again.'
-              )
-
-              return
-            }
-
-            loginMutation.mutate({ email, codeChallenge })
-          })
-          .catch(console.error)
-          .finally(() => {
-            setNewChallengePending(false)
-          })
-      })}
+      onSubmit={(event) => {
+        submitEmail(event).catch(console.error)
+      }}
       className="flex flex-1 flex-col gap-4"
     >
       <Controller
@@ -91,7 +98,7 @@ export const EmailStep = ({ onNext }: EmailStepProps) => {
             }}
             errorMessage={error?.message ?? queryError}
             isRequired
-            isInvalid={Boolean(error) || Boolean(queryError)}
+            isInvalid={error !== undefined || queryError !== ''}
             {...field}
             label="Log in with your email address"
           />

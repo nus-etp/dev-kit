@@ -5,6 +5,8 @@ import {
   isValidToken,
 } from '../auth.utils'
 
+const ALLOWED_PREFIX_CHARS = /^[A-HJ-NP-Z]+$/u
+
 describe('auth.utils', () => {
   describe(createVfnIdentifier, () => {
     it('should create different identifiers for different codeChallenges with same email', () => {
@@ -52,8 +54,7 @@ describe('auth.utils', () => {
   describe(createVfnPrefix, () => {
     it('should only contain uppercase letters from the allowed alphabet', () => {
       const prefix = createVfnPrefix()
-      const allowedChars = /^[A-HJKLMNP-Z]+$/
-      expect(prefix).toMatch(allowedChars)
+      expect(prefix).toMatch(ALLOWED_PREFIX_CHARS)
     })
 
     it('should generate different prefixes on multiple calls', () => {
@@ -192,7 +193,7 @@ describe('auth.utils', () => {
         hash: hashedToken,
       })
 
-      expect(isValid).toBe(true)
+      expect(isValid).toBeTruthy()
     })
 
     it('should return false for an invalid token', () => {
@@ -213,7 +214,7 @@ describe('auth.utils', () => {
         hash: hashedToken,
       })
 
-      expect(isValid).toBe(false)
+      expect(isValid).toBeFalsy()
     })
 
     it('should return false for a different email', () => {
@@ -231,7 +232,7 @@ describe('auth.utils', () => {
         hash: hashedToken,
       })
 
-      expect(isValid).toBe(false)
+      expect(isValid).toBeFalsy()
     })
 
     it('should return false for a different codeChallenge', () => {
@@ -249,7 +250,7 @@ describe('auth.utils', () => {
         hash: hashedToken,
       })
 
-      expect(isValid).toBe(false)
+      expect(isValid).toBeFalsy()
     })
 
     it('should return false for a tampered hash', () => {
@@ -267,7 +268,7 @@ describe('auth.utils', () => {
         hash: tamperedHash,
       })
 
-      expect(isValid).toBe(false)
+      expect(isValid).toBeFalsy()
     })
 
     it('should handle multiple validation attempts consistently', () => {
@@ -297,9 +298,9 @@ describe('auth.utils', () => {
         hash: hashedToken,
       })
 
-      expect(result1).toBe(true)
-      expect(result2).toBe(true)
-      expect(result3).toBe(true)
+      expect(result1).toBeTruthy()
+      expect(result2).toBeTruthy()
+      expect(result3).toBeTruthy()
     })
 
     it('should validate tokens with special characters in email', () => {
@@ -317,7 +318,7 @@ describe('auth.utils', () => {
         hash: hashedToken,
       })
 
-      expect(isValid).toBe(true)
+      expect(isValid).toBeTruthy()
     })
   })
 
@@ -338,7 +339,7 @@ describe('auth.utils', () => {
       })
 
       expect(hashedToken).toBeTruthy()
-      expect(isValid).toBe(true)
+      expect(isValid).toBeTruthy()
     })
 
     it('should create unique tokens for multiple users with different codeChallenges', () => {
@@ -358,16 +359,17 @@ describe('auth.utils', () => {
       })
 
       // Verify each token is valid for its own email and codeChallenge
-      tokens.forEach(({ email, codeChallenge, token, hashedToken }) => {
-        const isValid = isValidToken({
-          token,
-          email,
-          codeChallenge,
-          hash: hashedToken,
-        })
+      const validity = tokens.map(
+        ({ email, codeChallenge, token, hashedToken }) =>
+          isValidToken({
+            token,
+            email,
+            codeChallenge,
+            hash: hashedToken,
+          })
+      )
 
-        expect(isValid).toBe(true)
-      })
+      expect(validity).toStrictEqual([true, true, true])
 
       // Verify tokens are unique
       const tokenStrings = tokens.map((t) => t.token)
@@ -400,7 +402,7 @@ describe('auth.utils', () => {
         hash: hash1,
       })
 
-      expect(crossValidation1).toBe(false)
+      expect(crossValidation1).toBeFalsy()
 
       // Token from session 2 should not validate with codeChallenge from session 1
       const crossValidation2 = isValidToken({
@@ -410,7 +412,7 @@ describe('auth.utils', () => {
         hash: hash2,
       })
 
-      expect(crossValidation2).toBe(false)
+      expect(crossValidation2).toBeFalsy()
 
       // But each token should still work with its own codeChallenge
       expect(
@@ -420,7 +422,7 @@ describe('auth.utils', () => {
           codeChallenge: codeChallenge1,
           hash: hash1,
         })
-      ).toBe(true)
+      ).toBeTruthy()
       expect(
         isValidToken({
           token: token2,
@@ -428,7 +430,7 @@ describe('auth.utils', () => {
           codeChallenge: codeChallenge2,
           hash: hash2,
         })
-      ).toBe(true)
+      ).toBeTruthy()
     })
   })
 })

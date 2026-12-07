@@ -8,7 +8,7 @@ import { env } from '~/env'
  * production domain (matches the `openGraph.url` in `app/layout.tsx`).
  */
 const FALLBACK_SITE_URL = 'https://nusx.edu.sg'
+const TRAILING_SLASHES = /\/+$/u
 
-export function getSiteUrl(): string {
-  return (env.NEXT_PUBLIC_APP_URL ?? FALLBACK_SITE_URL).replace(/\/+$/, '')
-}
+export const getSiteUrl = (): string =>
+  (env.NEXT_PUBLIC_APP_URL ?? FALLBACK_SITE_URL).replace(TRAILING_SLASHES, '')

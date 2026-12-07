@@ -17,7 +17,7 @@ interface SignInState {
   vfnStepData: VfnStepData | undefined
   setVfnStepData: Dispatch<SetStateAction<VfnStepData | undefined>>
   getVerifier: (challenge: string) => string | undefined
-  newChallenge: () => Promise<string | undefined>
+  newChallenge: () => Promise<string | null>
   clearVerifierMap: () => void
 }
 
@@ -64,13 +64,14 @@ export const SignInWizardProvider = ({
     try {
       const verifier = browserCreatePkceVerifier()
       const challenge = await browserCreatePkceChallenge(verifier)
+
       challengeToVerifierMap.current.set(challenge, verifier)
 
       return challenge
     } catch (error) {
       console.error(error)
 
-      return
+      return null
     }
   }
 

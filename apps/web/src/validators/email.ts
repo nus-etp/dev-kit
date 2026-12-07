@@ -1,5 +1,5 @@
 import { parseOneAddress } from 'email-addresses'
-import z from 'zod'
+import { z } from 'zod'
 
 export const emailSchema = z
   .string()
@@ -25,6 +25,7 @@ export const nusEmailSchema = emailSchema.refine(
     if (!parsedEmail || parsedEmail.type === 'group') {
       return false
     }
+
     return ALLOWED_EMAIL_DOMAINS.some(
       (domain) =>
         parsedEmail.domain === domain ||

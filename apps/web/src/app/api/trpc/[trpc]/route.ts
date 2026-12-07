@@ -19,7 +19,7 @@ const handler = async (req: NextRequest) => {
     req,
     allowBatching: false,
     createContext: async ({ resHeaders }) =>
-      createTRPCContext({
+      await createTRPCContext({
         headers: req.headers,
         resHeaders,
       }),

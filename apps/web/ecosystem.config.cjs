@@ -15,7 +15,7 @@ const activeDistDir = (() => {
 module.exports = {
   apps: [
     {
-      name: process.env.PM2_APP_NAME || 'web',
+      name: process.env.PM2_APP_NAME ?? 'web',
       script: nextBin,
       args: 'start',
       cwd: __dirname,

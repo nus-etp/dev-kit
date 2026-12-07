@@ -1,5 +1,5 @@
-import { cookies } from 'next/headers'
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
+import { NextResponse } from 'next/server'
 
 import * as oidc from 'openid-client'
 
@@ -15,6 +15,8 @@ import {
 } from '~/server/modules/auth/google'
 import { getBaseUrl } from '~/utils/get-base-url'
 
+const TEMP_COOKIE_MAX_AGE_SECONDS = 600
+
 const cookieSecure = env.NODE_ENV !== 'development' && env.NODE_ENV !== 'test'
 
 // PKCE/state/nonce only need to survive the round-trip to Google and back.
@@ -23,7 +25,7 @@ const tempCookieOptions = {
   secure: cookieSecure,
   sameSite: 'lax' as const,
   path: '/',
-  maxAge: 60 * 10, // 10 minutes
+  maxAge: TEMP_COOKIE_MAX_AGE_SECONDS,
 }
 
 /**
@@ -31,7 +33,7 @@ const tempCookieOptions = {
  * per-login secrets, stashes them in httpOnly cookies, and redirects the
  * browser to Google's authorization endpoint.
  */
-export async function GET(request: Request) {
+export const POST = async (request: Request) => {
   // SSO is a non-production option: only email OTP login is exposed in production.
   if (env.NEXT_PUBLIC_APP_ENV === 'production') {
     notFound()
@@ -58,16 +60,16 @@ export async function GET(request: Request) {
     nonce,
   })
 
-  const cookieStore = await cookies()
-  cookieStore.set(GOOGLE_VERIFIER_COOKIE, codeVerifier, tempCookieOptions)
-  cookieStore.set(GOOGLE_STATE_COOKIE, state, tempCookieOptions)
-  cookieStore.set(GOOGLE_NONCE_COOKIE, nonce, tempCookieOptions)
+  const response = NextResponse.redirect(authUrl.href, 303)
+
+  response.cookies.set(GOOGLE_VERIFIER_COOKIE, codeVerifier, tempCookieOptions)
+  response.cookies.set(GOOGLE_STATE_COOKIE, state, tempCookieOptions)
+  response.cookies.set(GOOGLE_NONCE_COOKIE, nonce, tempCookieOptions)
 
   logger.info({
     message: 'Redirecting to Google for authorization',
     action: 'google.login',
   })
 
-  // redirect() throws NEXT_REDIRECT; the cookies set above are flushed with it.
-  redirect(authUrl.href)
+  return response
 }

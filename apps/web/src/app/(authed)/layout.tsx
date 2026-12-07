@@ -17,7 +17,7 @@ export default async function AuthedLayout({ children }: DynamicLayoutProps) {
 
   const session = await getSession()
 
-  if (!session.userId) {
+  if (session.userId === undefined) {
     redirect(LOGIN_ROUTE)
   }
 

@@ -18,7 +18,7 @@ export const appRouter = createTRPCRouter({
         duration: 1,
       },
     })
-    .query(async () => healthcheck()),
+    .query(async () => await healthcheck()),
   me: meRouter,
   auth: authRouter,
 })

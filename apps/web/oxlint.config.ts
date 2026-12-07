@@ -95,6 +95,7 @@ const config = defineAcmeConfig({
       files: [
         'src/proxy.ts',
         'src/instrumentation.ts',
+        'next.config.js',
         'playwright.config.ts',
         'vitest.config.ts',
       ],

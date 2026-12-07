@@ -1,7 +1,7 @@
 import { cache } from 'react'
 
+import type { QueryClient } from '@tanstack/react-query'
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
-import type { TRPCQueryOptions } from '@trpc/tanstack-react-query'
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query'
 
 import { createContext } from './context'
@@ -23,7 +23,7 @@ export const trpc = createTRPCOptionsProxy<AppRouter>({
   queryClient: getQueryClient,
 })
 
-export function HydrateClient(props: { children: React.ReactNode }) {
+export const HydrateClient = (props: { children: React.ReactNode }) => {
   const queryClient = getQueryClient()
 
   return (
@@ -33,16 +33,12 @@ export function HydrateClient(props: { children: React.ReactNode }) {
   )
 }
 
-// oxlint-disable-next-line typescript/no-explicit-any
-export async function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(
-  queryOptions: T
-) {
-  const queryClient = getQueryClient()
+export const prefetch: QueryClient['prefetchQuery'] = async (queryOptions) => {
+  await getQueryClient().prefetchQuery(queryOptions)
+}
 
-  if (queryOptions.queryKey[1]?.type === 'infinite') {
-    // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-explicit-any
-    await queryClient.prefetchInfiniteQuery(queryOptions as any)
-  } else {
-    await queryClient.prefetchQuery(queryOptions)
-  }
+export const prefetchInfinite: QueryClient['prefetchInfiniteQuery'] = async (
+  queryOptions
+) => {
+  await getQueryClient().prefetchInfiniteQuery(queryOptions)
 }

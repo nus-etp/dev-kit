@@ -1,14 +1,16 @@
+const FORWARDED_SEPARATOR = /, /u
+
 export const extractIpAddress = (headers: Headers): string | null => {
   const forwarded =
     headers.get('cf-connecting-ip') ??
     headers.get('x-forwarded-for') ??
     headers.get('x-real-ip')
 
-  if (!forwarded) {
+  if (forwarded === null || forwarded === '') {
     return null
   }
 
-  return forwarded.split(/, /)[0] ?? null
+  return forwarded.split(FORWARDED_SEPARATOR)[0] ?? null
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD'])

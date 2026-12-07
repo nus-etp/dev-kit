@@ -1,5 +1,3 @@
-import { useState } from 'react'
-
 import type { Decorator } from '@storybook/nextjs-vite'
 import {
   defaultShouldDehydrateQuery,
@@ -8,7 +6,7 @@ import {
 } from '@tanstack/react-query'
 import { createTRPCClient, httpLink, loggerLink } from '@trpc/client'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
-import SuperJSON from 'superjson'
+import { deserialize, serialize, SuperJSON } from 'superjson'
 
 import type { AppRouter } from '~/server/api/root'
 import { TRPCProvider } from '~/trpc/react'
@@ -27,14 +25,14 @@ export const AppDecorator: Decorator = (Story, context) => {
         refetchOnWindowFocus: false,
       },
       dehydrate: {
-        serializeData: SuperJSON.serialize,
+        serializeData: serialize,
         shouldDehydrateQuery: (query) =>
           defaultShouldDehydrateQuery(query) ||
           query.state.status === 'pending',
         shouldRedactErrors: () => false,
       },
       hydrate: {
-        deserializeData: SuperJSON.deserialize,
+        deserializeData: deserialize,
       },
     },
   })
@@ -44,25 +42,23 @@ export const AppDecorator: Decorator = (Story, context) => {
       ? 'http://localhost:6006'
       : window.location.origin
 
-  const [trpcClient] = useState(() =>
-    createTRPCClient<AppRouter>({
-      links: [
-        loggerLink({
-          enabled: () => true,
-        }),
-        httpLink({
-          transformer: SuperJSON,
-          url: `${baseUrl}/api/trpc`,
-          headers() {
-            const headers = new Headers()
-            headers.set('x-trpc-source', 'storybook')
+  const trpcClient = createTRPCClient<AppRouter>({
+    links: [
+      loggerLink({
+        enabled: () => true,
+      }),
+      httpLink({
+        transformer: SuperJSON,
+        url: `${baseUrl}/api/trpc`,
+        headers() {
+          const headers = new Headers()
+          headers.set('x-trpc-source', 'storybook')
 
-            return headers
-          },
-        }),
-      ],
-    })
-  )
+          return headers
+        },
+      }),
+    ],
+  })
 
   return (
     <main className="flex min-h-dvh flex-col">

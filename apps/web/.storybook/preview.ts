@@ -11,6 +11,9 @@ initialize({
   onUnhandledRequest: 'bypass',
 })
 
+const COLOR_CONTROL = /(?:background|color)$/iu
+const DATE_CONTROL = /Date$/iu
+
 const preview: Preview = {
   parameters: {
     nextjs: {
@@ -23,8 +26,8 @@ const preview: Preview = {
     },
     controls: {
       matchers: {
-        color: /(background|color)$/i,
-        date: /Date$/i,
+        color: COLOR_CONTROL,
+        date: DATE_CONTROL,
       },
     },
   },

@@ -24,7 +24,7 @@ export const startRedis = async () => {
   return redisContainer
 }
 
-export async function flushRedis(container: RedisContainer) {
+export const flushRedis = async (container: RedisContainer) => {
   const flushResult = await container.container.exec(['redis-cli', 'FLUSHALL'])
 
   if (flushResult.exitCode === 0) {

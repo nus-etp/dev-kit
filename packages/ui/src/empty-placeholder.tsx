@@ -11,8 +11,10 @@ export interface EmptyPlaceholderProps {
   className?: string
 }
 
+const renderDefaultEmptySvg = () => <EmptyResultsSvg />
+
 export const EmptyPlaceholder = ({
-  svg = <EmptyResultsSvg />,
+  svg,
   title,
   description,
   size = 'sm',
@@ -28,12 +30,12 @@ export const EmptyPlaceholder = ({
     <p className={size === 'sm' ? 'prose-h5' : 'prose-h4'}>
       {title ?? 'No Records'}
     </p>
-    {description && (
+    {description !== undefined && description !== '' ? (
       <p className={size === 'sm' ? 'prose-body-2' : 'prose-body-1'}>
         {description}
       </p>
-    )}
-    {svg}
+    ) : null}
+    {svg ?? renderDefaultEmptySvg()}
     {children}
   </div>
 )

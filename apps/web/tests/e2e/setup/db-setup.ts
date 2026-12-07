@@ -2,7 +2,7 @@
  * Separate file from vitest setup due to different execution context
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
@@ -39,8 +39,8 @@ export const applyMigrations = async (container: DatabaseContainer) => {
     adapter: new PrismaPg({ connectionString }),
   })
 
-  const prismaMigrationDir = join(
-    fileURLToPath(dirname(import.meta.url)),
+  const prismaMigrationDir = path.join(
+    fileURLToPath(path.dirname(import.meta.url)),
     '..',
     '..',
     '..',
@@ -53,17 +53,16 @@ export const applyMigrations = async (container: DatabaseContainer) => {
   )
 
   // Running migrations manually; if using `dd-trace`, it intercepts `exec` usage and prevents runs
-  const directory = readdirSync(prismaMigrationDir).sort()
+  const migrationNames = readdirSync(prismaMigrationDir)
+    .toSorted()
+    .filter((file) => statSync(`${prismaMigrationDir}/${file}`).isDirectory())
 
-  for (const file of directory) {
-    const name = `${prismaMigrationDir}/${file}`
+  const migrations = migrationNames.map((file) =>
+    readFileSync(`${prismaMigrationDir}/${file}/migration.sql`, 'utf-8')
+  )
 
-    if (statSync(name).isDirectory()) {
-      const migration = readFileSync(`${name}/migration.sql`, 'utf-8')
-      await client.$executeRawUnsafe(migration)
-      console.log(`Applied migration: ${file}`)
-    }
-  }
+  await client.$executeRawUnsafe(migrations.join('\n'))
+  console.log(`Applied migrations: ${migrationNames.join(', ')}`)
 }
 
 export const setupTestClient = (connectionString: string) => {
@@ -74,7 +73,7 @@ export const setupTestClient = (connectionString: string) => {
   return client
 }
 
-export async function takeDbSnapshot(container: DatabaseContainer) {
+export const takeDbSnapshot = async (container: DatabaseContainer) => {
   // Saving a snapshot of the database
   const snapshotResult = await container.container.exec(
     [
@@ -97,7 +96,7 @@ export async function takeDbSnapshot(container: DatabaseContainer) {
   }
 }
 
-export async function resetDbToSnapshot(container: DatabaseContainer) {
+export const resetDbToSnapshot = async (container: DatabaseContainer) => {
   const resetResult = await container.container.exec([
     'sh',
     '-c',

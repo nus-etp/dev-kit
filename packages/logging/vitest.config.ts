@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['src/**/*.spec.ts'],
+    include: ['src/**/*.test.ts'],
     coverage: {
       enabled: process.env.CI === 'true',
       // projectRoot makes lcov paths repo-relative so a single Datadog

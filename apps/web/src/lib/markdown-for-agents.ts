@@ -14,26 +14,25 @@ interface AcceptEntry {
   q: number
 }
 
-function parseAccept(accept: string): AcceptEntry[] {
-  return accept.split(',').map((part) => {
+const parseAccept = (accept: string): AcceptEntry[] =>
+  accept.split(',').map((part) => {
     const [rawType, ...params] = part.trim().split(';')
     const qParam = params.map((p) => p.trim()).find((p) => p.startsWith('q='))
-    const q = qParam ? Number.parseFloat(qParam.slice(2)) : 1
+    const q = qParam === undefined ? 1 : Number(qParam.slice(2))
 
     return {
       type: (rawType ?? '').trim().toLowerCase(),
       q: Number.isNaN(q) ? 1 : q,
     }
   })
-}
 
 /**
  * Returns true when the client explicitly accepts `text/markdown` and ranks it
  * at least as high as `text/html`. Browsers (which send `text/html,...` without
  * `text/markdown`) therefore keep getting HTML.
  */
-export function prefersMarkdown(accept: string | null): boolean {
-  if (!accept) {
+export const prefersMarkdown = (accept: string | null): boolean => {
+  if (accept === null || accept === '') {
     return false
   }
 
@@ -53,7 +52,7 @@ export function prefersMarkdown(accept: string | null): boolean {
  * Markdown renditions keyed by request pathname. Keep these in sync with the
  * corresponding pages' visible content when copy changes.
  */
-export const markdownDocuments: Record<string, string> = {
+export const markdownDocuments = {
   '/': `# NUSX
 
 > Build production ready applications in minutes.
@@ -80,9 +79,10 @@ Explore the **NUSX ecosystem** — from incubation and mentorship to industry pa
 
 [Visit NUSX](https://nusx.edu.sg/)
 `,
-}
+} satisfies Record<string, string>
 
 /** Whether a markdown rendition exists for the given pathname. */
-export function hasMarkdownVersion(pathname: string): boolean {
-  return Object.hasOwn(markdownDocuments, pathname)
-}
+export const hasMarkdownVersion = (
+  pathname: string
+): pathname is keyof typeof markdownDocuments =>
+  Object.hasOwn(markdownDocuments, pathname)

@@ -72,7 +72,10 @@ const isRawUserStar = (text: string | null) =>
   text !== null && text.includes('"User"') && RAW_STAR.test(text)
 
 const findSelect = (object: ESTree.ObjectExpression) => {
-  let select: ESTree.ObjectProperty | null = null
+  let select: Exclude<
+    ESTree.ObjectExpression['properties'][number],
+    ESTree.SpreadElement
+  > | null = null
 
   for (const property of object.properties) {
     if (property.type === 'SpreadElement') {

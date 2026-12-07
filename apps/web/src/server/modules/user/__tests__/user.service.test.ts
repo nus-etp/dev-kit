@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetTables } from '~tests/db/utils'
 
-import type { Logger } from '@acme/logging'
-
 import { db } from '@acme/db'
+import { createBaseLogger } from '@acme/logging'
 
 import { AccountProvider } from '../../auth/auth.constants'
 import {
@@ -13,15 +12,21 @@ import {
   loginUserByOkta,
 } from '../user.service'
 
-// Minimal Logger stub capturing the self-signup audit call.
 const makeAuditLoggerStub = () => {
-  const accountCreated = vi.fn<(input: { targetUserId: string }) => void>()
+  const logger = createBaseLogger({
+    path: 'user.service.test',
+    clientIp: null,
+    userAgent: null,
+  })
 
-  const logger = {
-    withBindings: () => ({
-      audit: { userManagement: { accountCreated } },
-    }),
-  } as unknown as Logger
+  const boundLogger = logger.withBindings({})
+
+  const accountCreated = vi.spyOn(
+    boundLogger.audit.userManagement,
+    'accountCreated'
+  )
+
+  vi.spyOn(logger, 'withBindings').mockReturnValue(boundLogger)
 
   return { logger, accountCreated }
 }
@@ -37,16 +42,14 @@ describe('user.service', () => {
 
       const user = await loginUserByEmail(email)
 
-      expect(user).toBeDefined()
       expect(user.email).toBe(email)
-      expect(user.id).toBeTruthy()
 
-      // Verify user was created in database
       const dbUser = await db.user.findUnique({
         where: { email },
+        select: { id: true, email: true },
       })
 
-      expect(dbUser).toBeDefined()
+      expect(dbUser?.id).toBe(user.id)
       expect(dbUser?.email).toBe(email)
 
       // Verify account was created
@@ -57,7 +60,6 @@ describe('user.service', () => {
         },
       })
 
-      expect(account).toBeDefined()
       expect(account?.providerAccountId).toBe(email)
     })
 
@@ -100,6 +102,7 @@ describe('user.service', () => {
       // Should only have one user in database
       const users = await db.user.findMany({
         where: { email },
+        select: { id: true },
       })
 
       expect(users).toHaveLength(1)
@@ -176,6 +179,7 @@ describe('user.service', () => {
       // Both user and account should exist
       const dbUser = await db.user.findUnique({
         where: { email },
+        select: { id: true },
       })
 
       const account = await db.account.findFirst({
@@ -185,8 +189,7 @@ describe('user.service', () => {
         },
       })
 
-      expect(dbUser).toBeDefined()
-      expect(account).toBeDefined()
+      expect(dbUser?.id).toBe(user.id)
       expect(account?.userId).toBe(user.id)
     })
 
@@ -198,7 +201,7 @@ describe('user.service', () => {
       ]
 
       const users = await Promise.all(
-        emails.map(async (email) => loginUserByEmail(email))
+        emails.map(async (email) => await loginUserByEmail(email))
       )
 
       // All users should have unique IDs
@@ -206,22 +209,21 @@ describe('user.service', () => {
       const uniqueIds = new Set(userIds)
       expect(uniqueIds.size).toBe(emails.length)
 
-      // All users should have correct emails
-      users.forEach((user, index) => {
-        expect(user.email).toBe(emails[index])
-      })
+      expect(users.map((user) => user.email)).toStrictEqual(emails)
 
-      // Each user should have one account
-      for (const user of users) {
-        const accounts = await db.account.findMany({
-          where: {
-            userId: user.id,
-            provider: AccountProvider.Email,
-          },
-        })
+      const accountCounts = await Promise.all(
+        users.map(
+          async (user) =>
+            await db.account.count({
+              where: {
+                userId: user.id,
+                provider: AccountProvider.Email,
+              },
+            })
+        )
+      )
 
-        expect(accounts).toHaveLength(1)
-      }
+      expect(accountCounts).toStrictEqual([1, 1, 1])
     })
 
     it('should preserve user data on subsequent upserts', async () => {
@@ -234,6 +236,7 @@ describe('user.service', () => {
       await db.user.update({
         where: { id: user1.id },
         data: { image: 'https://example.com/avatar.jpg' },
+        select: { id: true },
       })
 
       // Second upsert
@@ -310,7 +313,11 @@ describe('user.service', () => {
 
       expect(accounts.map((a) => a.provider)).toStrictEqual(['email', 'okta'])
 
-      const users = await db.user.findMany({ where: { email } })
+      const users = await db.user.findMany({
+        where: { email },
+        select: { id: true },
+      })
+
       expect(users).toHaveLength(1)
     })
 
@@ -319,10 +326,18 @@ describe('user.service', () => {
       const email = 'okta.lastlogin@example.com'
 
       await loginUserByOkta({ sub, email })
-      const first = await db.user.findUniqueOrThrow({ where: { email } })
+
+      const first = await db.user.findUniqueOrThrow({
+        where: { email },
+        select: { lastLogin: true },
+      })
 
       await loginUserByOkta({ sub, email })
-      const second = await db.user.findUniqueOrThrow({ where: { email } })
+
+      const second = await db.user.findUniqueOrThrow({
+        where: { email },
+        select: { lastLogin: true },
+      })
 
       expect(second.lastLogin?.getTime()).toBeGreaterThanOrEqual(
         first.lastLogin?.getTime() ?? 0
@@ -385,7 +400,11 @@ describe('user.service', () => {
         'okta',
       ])
 
-      const users = await db.user.findMany({ where: { email } })
+      const users = await db.user.findMany({
+        where: { email },
+        select: { id: true },
+      })
+
       expect(users).toHaveLength(1)
     })
   })
@@ -396,6 +415,7 @@ describe('user.service', () => {
 
       const createdUser = await db.user.create({
         data: { email, name: 'Test user' },
+        select: { id: true },
       })
 
       const user = await getUserById(createdUser.id)

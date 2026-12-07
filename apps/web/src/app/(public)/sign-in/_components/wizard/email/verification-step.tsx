@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 
 import { useRouter } from 'next/navigation'
 
@@ -33,7 +33,7 @@ export const VerificationStep = () => {
     clearVerifierMap,
   } = useSignInWizard()
 
-  const [newChallengePending, setNewChallengePending] = useState(false)
+  const [isChallengePending, startChallengeTransition] = useTransition()
   const codeVerifier = getVerifier(vfnStepData?.codeChallenge ?? '') ?? ''
 
   useInterval(
@@ -83,44 +83,51 @@ export const VerificationStep = () => {
     })
   )
 
-  const isResendPending = resendOtpMutation.isPending || newChallengePending
+  const isResendPending = resendOtpMutation.isPending || isChallengePending
 
-  const handleResendOtp = () => {
-    if (timer > 0 || !vfnStepData?.email) {
-      return
-    }
-    if (isResendPending) {
-      return
-    }
-    setNewChallengePending(true)
-    newChallenge()
-      .then((codeChallenge) => {
-        if (!codeChallenge) {
-          toast.error(
-            'Something went wrong generating a sign-in challenge. Please try again.'
-          )
+  const resendOtp = (email: string) => {
+    startChallengeTransition(async () => {
+      const codeChallenge = await newChallenge()
 
-          return
-        }
+      if (codeChallenge === null) {
+        toast.error(
+          'Something went wrong generating a sign-in challenge. Please try again.'
+        )
 
-        resendOtpMutation.mutate({ email: vfnStepData.email, codeChallenge })
-      })
-      .catch(console.error)
-      .finally(() => {
-        setNewChallengePending(false)
-      })
+        return
+      }
+
+      resendOtpMutation.mutate({ email, codeChallenge })
+    })
   }
 
-  if (!vfnStepData) {
+  const handleResendOtp = () => {
+    if (
+      timer > 0 ||
+      vfnStepData === undefined ||
+      vfnStepData.email === '' ||
+      isResendPending
+    ) {
+      return
+    }
+
+    resendOtp(vfnStepData.email)
+  }
+
+  const submitOtp = handleSubmit(({ email, token }) => {
+    verifyOtpMutation.mutate({ email, token, codeVerifier })
+  })
+
+  if (vfnStepData === undefined) {
     return null
   }
 
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(({ email, token }) => {
-        verifyOtpMutation.mutate({ email, token, codeVerifier })
-      })}
+      onSubmit={(event) => {
+        submitOtp(event).catch(console.error)
+      }}
       className="flex flex-1 flex-col gap-4"
     >
       <Controller
@@ -139,7 +146,7 @@ export const VerificationStep = () => {
             startContent={
               <div
                 aria-label={`OTP prefix is ${vfnStepData.otpPrefix}`}
-                className="border-base-divider-strong bg-interaction-support-disabled prose-body-2 text-base-content-default -mr-px inline-flex items-center rounded-l-sm border px-3"
+                className="-mr-px inline-flex items-center rounded-l-sm border border-base-divider-strong bg-interaction-support-disabled px-3 prose-body-2 text-base-content-default"
               >
                 {vfnStepData.otpPrefix} -
               </div>
@@ -167,7 +174,7 @@ export const VerificationStep = () => {
           variant="unstyled"
           disableRipple
           className={cn(
-            'prose-caption-2 disabled:text-interaction-support-disabled-content h-auto w-fit min-w-auto gap-0 self-end rounded-none p-0 whitespace-pre enabled:underline'
+            'h-auto w-fit min-w-auto gap-0 self-end rounded-none p-0 prose-caption-2 whitespace-pre enabled:underline disabled:text-interaction-support-disabled-content'
           )}
           size="xs"
           onPress={handleResendOtp}

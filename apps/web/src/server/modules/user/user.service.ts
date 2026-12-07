@@ -20,7 +20,7 @@ export const loginUserByEmail = async (email: string, logger?: Logger) => {
       select: { id: true },
     })
 
-    const user = await tx.user.upsert({
+    const upsertedUser = await tx.user.upsert({
       where: { email },
       update: {
         lastLogin: new Date(),
@@ -44,7 +44,7 @@ export const loginUserByEmail = async (email: string, logger?: Logger) => {
       create: {
         provider: AccountProvider.Email,
         providerAccountId: parsedEmail.address,
-        userId: user.id,
+        userId: upsertedUser.id,
       },
     })
 
@@ -53,7 +53,7 @@ export const loginUserByEmail = async (email: string, logger?: Logger) => {
     // once. Unreachable in the OTP flow (needs two valid OTPs submitted in the
     // same instant) and a duplicate audit line dedupes at the sink. If a flow
     // makes this reachable, take a pg advisory lock or use SERIALIZABLE + retry.
-    return { user, isNewUser: !existing }
+    return { user: upsertedUser, isNewUser: existing === null }
   })
 
   // A first email login is a self-signup: the acting user is the account just
@@ -110,6 +110,7 @@ export const loginUserByOkta = async ({
         userId: user.id,
       },
     })
+
     return user
   })
 
@@ -156,6 +157,7 @@ export const loginUserByGoogle = async ({
         userId: user.id,
       },
     })
+
     return user
   })
 

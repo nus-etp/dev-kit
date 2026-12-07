@@ -15,7 +15,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { getPostgresConnectionString } from '@opengovsg/testcontainers'
@@ -57,8 +57,8 @@ const setupTestClient = async () => {
   return client
 }
 
-const prismaMigrationDir = join(
-  fileURLToPath(dirname(import.meta.url)),
+const prismaMigrationDir = path.join(
+  fileURLToPath(path.dirname(import.meta.url)),
   '..',
   '..',
   '..',
@@ -71,16 +71,13 @@ const prismaMigrationDir = join(
 
 // Running migrations manually; if using `dd-trace`, it intercepts `exec` usage and prevents runs
 const applyMigrations = async (client: PrismaClient) => {
-  const directory = readdirSync(prismaMigrationDir).sort()
+  const migrations = readdirSync(prismaMigrationDir)
+    .toSorted()
+    .map((file) => `${prismaMigrationDir}/${file}`)
+    .filter((name) => statSync(name).isDirectory())
+    .map((name) => readFileSync(`${name}/migration.sql`, 'utf-8'))
 
-  for (const file of directory) {
-    const name = `${prismaMigrationDir}/${file}`
-
-    if (statSync(name).isDirectory()) {
-      const migration = readFileSync(`${name}/migration.sql`, 'utf-8')
-      await client.$executeRawUnsafe(migration)
-    }
-  }
+  await client.$executeRawUnsafe(migrations.join('\n'))
 }
 
 const db = new PrismaClient({
