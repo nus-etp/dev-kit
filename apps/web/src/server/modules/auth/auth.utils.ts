@@ -1,4 +1,4 @@
-import { scryptSync, timingSafeEqual } from 'crypto'
+import { scryptSync, timingSafeEqual } from 'node:crypto'
 
 import { customAlphabet } from 'nanoid'
 
@@ -21,10 +21,9 @@ export const createVfnIdentifier = ({
 }: {
   email: string
   codeChallenge: string
-}) => {
+}) =>
   // Use a JSON stringified array to avoid ambiguity, avoids string concatenation issues
-  return JSON.stringify([email, codeChallenge])
-}
+  JSON.stringify([email, codeChallenge])
 
 const createTokenHash = ({
   token,
@@ -37,6 +36,7 @@ const createTokenHash = ({
 }) => {
   // email and codeChallenge are not private values, so we use them as a salt
   const identifier = createVfnIdentifier({ email, codeChallenge })
+
   // in theory we should generate a unique salt per entry, but this is sufficient for OTPs
   return scryptSync(token, identifier, 64).toString('base64')
 }
@@ -55,6 +55,7 @@ export const isValidToken = ({
 }) => {
   try {
     const storedBuffer = Buffer.from(hash)
+
     const submittedBuffer = Buffer.from(
       createTokenHash({ token, email, codeChallenge })
     )
@@ -62,6 +63,7 @@ export const isValidToken = ({
     if (storedBuffer.length !== submittedBuffer.length) {
       // Don't throw error on length mismatch to prevent timing attacks
       timingSafeEqual(submittedBuffer, submittedBuffer)
+
       return false
     }
 

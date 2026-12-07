@@ -16,7 +16,7 @@ export const EmailFlow = () => {
     setVfnStepData({ email, otpPrefix, codeChallenge })
   }
 
-  if (vfnStepData?.email) {
+  if (vfnStepData !== undefined && vfnStepData.email !== '') {
     return <VerificationStep />
   }
 

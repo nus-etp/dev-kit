@@ -13,6 +13,8 @@ export interface SessionData {
   // Add other session data as needed
 }
 
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7
+
 export const sessionOptions: SessionOptions = {
   password: {
     '1': env.SESSION_SECRET,
@@ -21,13 +23,14 @@ export const sessionOptions: SessionOptions = {
     // This allows password rotation.
   },
   cookieName: 'auth.session-token',
-  ttl: 60 * 60 * 24 * 7, // 7 days
+  ttl: SESSION_TTL_SECONDS,
   cookieOptions: {
     secure: env.NODE_ENV !== 'development' && env.NODE_ENV !== 'test',
   },
 }
 
-export async function getSession() {
+export const getSession = async () => {
   const cookieStore = await cookies()
-  return getIronSession<SessionData>(cookieStore, sessionOptions)
+
+  return await getIronSession<SessionData>(cookieStore, sessionOptions)
 }

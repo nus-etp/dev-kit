@@ -1,5 +1,5 @@
-const fs = require('fs')
-const path = require('path')
+const fs = require('node:fs')
+const path = require('node:path')
 
 const nextBin = require.resolve('next/dist/bin/next')
 const envFile = path.resolve(__dirname, '../../.env')
@@ -15,7 +15,7 @@ const activeDistDir = (() => {
 module.exports = {
   apps: [
     {
-      name: process.env.PM2_APP_NAME || 'web',
+      name: process.env.PM2_APP_NAME ?? 'web',
       script: nextBin,
       args: 'start',
       cwd: __dirname,
@@ -24,8 +24,8 @@ module.exports = {
       node_args: `--env-file=${envFile}`,
       env: { NEXT_DIST_DIR: activeDistDir },
       max_memory_restart: '900M',
-      listen_timeout: 10000,
-      kill_timeout: 10000,
+      listen_timeout: 10_000,
+      kill_timeout: 10_000,
     },
   ],
 }

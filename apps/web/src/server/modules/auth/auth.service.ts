@@ -30,6 +30,7 @@ export const emailLogin = async ({
   const { token, hashedToken } = createAuthToken({ email, codeChallenge })
 
   let issuedAt: Date
+
   try {
     ;({ issuedAt } = await db.verificationToken.create({
       data: {
@@ -53,11 +54,12 @@ export const emailLogin = async ({
         message: 'Please refresh and try again.',
       })
     }
+
     throw error
   }
 
   const url = new URL(getBaseUrl())
-  const otpPrefix = createVfnPrefix() // for frontend display purposes: helps user to match OTP to session
+  const otpPrefix = createVfnPrefix()
   const expiry = add(issuedAt, { seconds: env.OTP_EXPIRY })
   await sendMail({
     subject: `Sign in to ${url.host}`,
@@ -122,6 +124,7 @@ export const emailVerifyOtp = async ({
     // Expired
     const hasExpired =
       add(hashedToken.issuedAt, { seconds: env.OTP_EXPIRY }) < new Date()
+
     if (
       hasExpired ||
       !isValidToken({ token, email, codeChallenge, hash: hashedToken.token })
@@ -141,7 +144,7 @@ export const emailVerifyOtp = async ({
     // NOTE: You can also use `kysely` for your queries
     // if you want more fine-grained control.
     // Valid token, delete record to prevent reuse
-    return db.$kysely
+    return await db.$kysely
       .deleteFrom('VerificationToken')
       .where('identifier', '=', vfnIdentifier)
       .returningAll()
@@ -174,6 +177,7 @@ export const emailVerifyOtp = async ({
           'Wrong OTP entered or OTP already used, make sure to use the OTP that corresponds to the 3 character prefix.',
       })
     }
+
     throw error
   }
 }

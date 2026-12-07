@@ -1,22 +1,35 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@opengovsg/oui'
 
+const subscribeToHistory = (onHistoryChange: () => void) => {
+  window.addEventListener('popstate', onHistoryChange)
+
+  return () => {
+    window.removeEventListener('popstate', onHistoryChange)
+  }
+}
+
+const getCanGoBack = () => window.history.length > 1
+
+const getServerCanGoBack = () => false
+
 export const GoBackButton = () => {
   const router = useRouter()
 
-  const [canGoBack, setCanGoBack] = useState(false)
+  const canGoBack = useSyncExternalStore(
+    subscribeToHistory,
+    getCanGoBack,
+    getServerCanGoBack
+  )
 
-  useEffect(() => {
-    // window.history.length is always >= 1 (current entry); > 1 means there's a previous entry
-    setCanGoBack(window.history.length > 1)
-  }, [])
-
-  if (!canGoBack) return null
+  if (!canGoBack) {
+    return null
+  }
 
   const handleBack = () => {
     router.back()

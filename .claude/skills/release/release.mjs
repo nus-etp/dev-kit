@@ -194,7 +194,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
 ${entries.join('\n')}
 ]
 
-export const LATEST_RELEASE = RELEASE_NOTES[0]
+export const [LATEST_RELEASE] = RELEASE_NOTES
 `
 }
 

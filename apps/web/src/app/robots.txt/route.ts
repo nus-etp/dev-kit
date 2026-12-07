@@ -43,7 +43,7 @@ const BLOCKED_AI_CRAWLERS = [
   'YouBot',
 ]
 
-export function GET(): Response {
+export const GET = (): Response => {
   const sitemapUrl = `${getSiteUrl()}/sitemap.xml`
 
   const lines = [

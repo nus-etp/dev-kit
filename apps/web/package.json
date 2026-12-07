@@ -59,6 +59,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@acme/oxlint-config": "workspace:*",
     "@acme/storybook-config": "workspace:*",
     "@acme/tailwind-config": "workspace:*",
     "@acme/tsconfig": "workspace:*",
@@ -78,7 +79,6 @@
     "@vitest/browser": "catalog:vitest",
     "@vitest/browser-playwright": "catalog:vitest",
     "@vitest/coverage-v8": "catalog:vitest",
-    "dotenv": "^17.2.3",
     "dotenv-cli": "catalog:",
     "jiti": "^2.6.1",
     "msw": "^2.12.7",

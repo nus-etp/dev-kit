@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 
 import { useRouter } from 'next/navigation'
 
@@ -32,13 +32,16 @@ export const VerificationStep = () => {
     getVerifier,
     clearVerifierMap,
   } = useSignInWizard()
-  const [newChallengePending, setNewChallengePending] = useState(false)
+
+  const [isChallengePending, startChallengeTransition] = useTransition()
   const codeVerifier = getVerifier(vfnStepData?.codeChallenge ?? '') ?? ''
 
   useInterval(
-    () => setShowOtpDelayMessage(true),
+    () => {
+      setShowOtpDelayMessage(true)
+    },
     // Show otp delay info message after 15 seconds.
-    showOtpDelayMessage ? null : 15000
+    showOtpDelayMessage ? null : 15_000
   )
 
   const { control, handleSubmit, resetField, setFocus, setError } = useForm({
@@ -74,39 +77,57 @@ export const VerificationStep = () => {
         // On success, restart the timer before this can be called again.
         resetTimer()
       },
-      onError: (error) => setError('token', { message: error.message }),
+      onError: (error) => {
+        setError('token', { message: error.message })
+      },
     })
   )
 
-  const isResendPending = resendOtpMutation.isPending || newChallengePending
-  const handleResendOtp = () => {
-    if (timer > 0 || !vfnStepData?.email) return
-    if (isResendPending) return
-    setNewChallengePending(true)
-    newChallenge()
-      .then((codeChallenge) => {
-        if (!codeChallenge) {
-          toast.error(
-            'Something went wrong generating a sign-in challenge. Please try again.'
-          )
-          return
-        }
-        resendOtpMutation.mutate({ email: vfnStepData.email, codeChallenge })
-      })
-      .catch(console.error)
-      .finally(() => {
-        setNewChallengePending(false)
-      })
+  const isResendPending = resendOtpMutation.isPending || isChallengePending
+
+  const resendOtp = (email: string) => {
+    startChallengeTransition(async () => {
+      const codeChallenge = await newChallenge()
+
+      if (codeChallenge === null) {
+        toast.error(
+          'Something went wrong generating a sign-in challenge. Please try again.'
+        )
+
+        return
+      }
+
+      resendOtpMutation.mutate({ email, codeChallenge })
+    })
   }
 
-  if (!vfnStepData) return null
+  const handleResendOtp = () => {
+    if (
+      timer > 0 ||
+      vfnStepData === undefined ||
+      vfnStepData.email === '' ||
+      isResendPending
+    ) {
+      return
+    }
+
+    resendOtp(vfnStepData.email)
+  }
+
+  const submitOtp = handleSubmit(({ email, token }) => {
+    verifyOtpMutation.mutate({ email, token, codeVerifier })
+  })
+
+  if (vfnStepData === undefined) {
+    return null
+  }
 
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(({ email, token }) =>
-        verifyOtpMutation.mutate({ email, token, codeVerifier })
-      )}
+      onSubmit={(event) => {
+        submitOtp(event).catch(console.error)
+      }}
       className="flex flex-1 flex-col gap-4"
     >
       <Controller
@@ -125,14 +146,14 @@ export const VerificationStep = () => {
             startContent={
               <div
                 aria-label={`OTP prefix is ${vfnStepData.otpPrefix}`}
-                className="border-base-divider-strong bg-interaction-support-disabled text-base-content-default prose-body-2 -mr-px inline-flex items-center rounded-l-sm border px-3"
+                className="-mr-px inline-flex items-center rounded-l-sm border border-base-divider-strong bg-interaction-support-disabled px-3 prose-body-2 text-base-content-default"
               >
                 {vfnStepData.otpPrefix} -
               </div>
             }
             errorMessage={error?.message}
             isRequired
-            isInvalid={!!error}
+            isInvalid={Boolean(error)}
             {...field}
             label={`Enter the OTP sent to ${vfnStepData.email}`}
           />
@@ -153,7 +174,7 @@ export const VerificationStep = () => {
           variant="unstyled"
           disableRipple
           className={cn(
-            'prose-caption-2 disabled:text-interaction-support-disabled-content h-auto w-fit min-w-auto gap-0 self-end rounded-none p-0 whitespace-pre enabled:underline'
+            'h-auto w-fit min-w-auto gap-0 self-end rounded-none p-0 prose-caption-2 whitespace-pre enabled:underline disabled:text-interaction-support-disabled-content'
           )}
           size="xs"
           onPress={handleResendOtp}

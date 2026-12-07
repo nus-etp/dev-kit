@@ -6,6 +6,7 @@
   "singleQuote": true,
   "trailingComma": "es5",
   "sortTailwindcss": {
+    "stylesheet": "./apps/web/src/app/globals.css",
     "functions": ["cn", "cva"],
   },
   "sortPackageJson": {

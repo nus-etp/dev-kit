@@ -1,43 +1,28 @@
 import type { NextRequest } from 'next/server'
 
-import { TRPCError } from '@trpc/server'
+import type { TRPCError } from '@trpc/server'
 import { getHTTPStatusCodeFromError } from '@trpc/server/http'
 
 import { createTRPCContext } from '~/server/api/trpc'
 import { callerFactory } from '~/trpc/caller'
 
-/**
- * Helper to create a tRPC caller for REST API endpoints
- * @param req - The Next.js request object
- * @param resHeaders - Optional response headers object for rate limit headers
- */
-export async function createApiCaller(req: NextRequest, resHeaders?: Headers) {
-  return callerFactory(
+export const createApiCaller = async (req: NextRequest, resHeaders?: Headers) =>
+  callerFactory(
     await createTRPCContext({
       headers: req.headers,
       resHeaders,
     })
   )
-}
 
-/**
- * Helper to handle tRPC errors and convert them to REST responses
- */
-export function handleTRPCError(
-  e: unknown,
+export const trpcErrorResponse = (
+  error: TRPCError,
   fallbackMessage = 'Request failed',
   headers?: HeadersInit
-) {
-  if (e instanceof TRPCError) {
-    const statusCode = getHTTPStatusCodeFromError(e)
-    return Response.json(
-      { error: e.message || fallbackMessage },
-      { status: statusCode, headers }
-    )
-  }
-
-  return Response.json(
-    { error: 'Internal server error' },
-    { status: 500, headers }
+) =>
+  Response.json(
+    { error: error.message === '' ? fallbackMessage : error.message },
+    { status: getHTTPStatusCodeFromError(error), headers }
   )
-}
+
+export const internalServerErrorResponse = (headers?: HeadersInit) =>
+  Response.json({ error: 'Internal server error' }, { status: 500, headers })

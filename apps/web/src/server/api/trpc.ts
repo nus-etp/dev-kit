@@ -10,7 +10,7 @@ import { initTRPC, TRPCError } from '@trpc/server'
 import { getHTTPStatusCodeFromError } from '@trpc/server/http'
 import { RateLimiterRes } from 'rate-limiter-flexible'
 import superjson from 'superjson'
-import z, { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 
 import {
   checkRateLimit,
@@ -52,6 +52,7 @@ export const createTRPCContext = async ({
   const logger = createLogger({ path: 'trpc', headers })
 
   const session = await getSession()
+
   return {
     logger,
     headers,
@@ -81,11 +82,14 @@ const t = initTRPC
       rateLimitOptions: {},
     },
     transformer: superjson,
-    errorFormatter({ shape, error }) {
+    errorFormatter(opts) {
+      const { error } = opts
+      const formattedError = opts.shape
+
       return {
-        ...shape,
+        ...formattedError,
         data: {
-          ...shape.data,
+          ...formattedError.data,
           zodError:
             error.cause instanceof ZodError
               ? z.flattenError(error.cause)
@@ -100,7 +104,7 @@ const t = initTRPC
  *
  * @see https://trpc.io/docs/server/server-side-calls
  */
-export const createCallerFactory = t.createCallerFactory
+export const { createCallerFactory } = t
 
 /**
  * 3. ROUTER & PROCEDURE (THE IMPORTANT BIT)
@@ -116,65 +120,70 @@ export const createCallerFactory = t.createCallerFactory
  */
 export const createTRPCRouter = t.router
 
-const loggerMiddleware = t.middleware(async ({ ctx, next, path }) => {
-  const start = performance.now()
-  // Rebuild the logger so the procedure path lands in the root `path` field
-  // (not the action) and the session is surfaced as user_id / correlation_id.
-  const logger = createLogger({
-    path,
-    headers: ctx.headers,
-    userId: ctx.session.userId,
-    sessionId: ctx.session.sessionId,
-  }).scope({ action: 'request' })
+const loggerMiddleware = t.middleware(
+  async ({ ctx, next: runProcedure, path }) => {
+    const start = performance.now()
 
-  const result = await next({
-    ctx: { logger },
-  })
+    // Rebuild the logger so the procedure path lands in the root `path` field
+    // (not the action) and the session is surfaced as user_id / correlation_id.
+    const logger = createLogger({
+      path,
+      headers: ctx.headers,
+      userId: ctx.session.userId,
+      sessionId: ctx.session.sessionId,
+    }).scope({ action: 'request' })
 
-  const end = performance.now()
-
-  const durationInMs = Math.round(end - start)
-
-  if (result.ok) {
-    logger.info({
-      message: 'Request OK',
-      merged: {
-        durationInMs,
-        statusCode: 200,
-      },
+    const result = await runProcedure({
+      ctx: { logger },
     })
-  } else {
-    const statusCode = getHTTPStatusCodeFromError(result.error)
-    // Keep the message stable for aggregation; the error (and its message)
-    // travel in the `error` field.
-    const logPayload = {
-      message: 'Request failed',
-      merged: {
-        durationInMs,
-        statusCode,
-      },
-      error: result.error,
-    }
 
-    if (statusCode >= 500) {
-      logger.error(logPayload)
+    const end = performance.now()
+
+    const durationInMs = Math.round(end - start)
+
+    if (result.ok) {
+      logger.info({
+        message: 'Request OK',
+        merged: {
+          durationInMs,
+          statusCode: 200,
+        },
+      })
     } else {
-      logger.warn(logPayload)
-    }
-  }
+      const statusCode = getHTTPStatusCodeFromError(result.error)
 
-  return result
-})
+      // Keep the message stable for aggregation; the error (and its message)
+      // travel in the `error` field.
+      const logPayload = {
+        message: 'Request failed',
+        merged: {
+          durationInMs,
+          statusCode,
+        },
+        error: result.error,
+      }
+
+      if (statusCode >= 500) {
+        logger.error(logPayload)
+      } else {
+        logger.warn(logPayload)
+      }
+    }
+
+    return result
+  }
+)
 
 const rateLimitMiddleware = t.middleware(async ({ ctx, next, meta, path }) => {
   const rateLimitOptions =
     meta?.rateLimitOptions === undefined ? {} : meta.rateLimitOptions
+
   if (rateLimitOptions === null) {
-    return next()
+    return await next()
   }
 
   if (env.NODE_ENV === 'test') {
-    return next()
+    return await next()
   }
 
   try {
@@ -186,7 +195,8 @@ const rateLimitMiddleware = t.middleware(async ({ ctx, next, meta, path }) => {
       }),
       options: rateLimitOptions,
     })
-    return next()
+
+    return await next()
   } catch (error) {
     // Handle rate limit error separately to add rate limit headers
     if (error instanceof RateLimiterRes) {
@@ -205,15 +215,17 @@ const rateLimitMiddleware = t.middleware(async ({ ctx, next, meta, path }) => {
         )} seconds.`,
       })
     }
+
     throw error
   }
 })
 
-const authMiddleware = t.middleware(({ ctx, next }) => {
-  if (!ctx.session.userId) {
+const authMiddleware = t.middleware(async ({ ctx, next }) => {
+  if (ctx.session.userId === undefined || ctx.session.userId === '') {
     throw new TRPCError({ code: 'UNAUTHORIZED' })
   }
-  return next({
+
+  return await next({
     ctx: {
       // infers the `session` as non-nullable
       session: { ...ctx.session, userId: ctx.session.userId },

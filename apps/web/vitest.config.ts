@@ -6,10 +6,9 @@ export default defineConfig({
   },
   test: {
     silent: true,
-    retry: 0,
     globals: true,
     environment: 'node',
-    exclude: ['node_modules', 'dist', '.next', '.turbo', 'tests/e2e'],
+    exclude: ['node_modules', 'dist', '.next*/**', '.turbo', 'tests/e2e'],
     coverage: {
       enabled: process.env.CI === 'true',
       // projectRoot makes lcov paths repo-relative so a single Datadog

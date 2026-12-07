@@ -27,12 +27,12 @@ export const infoboxStyles = tv({
     },
     size: {
       sm: {
-        base: 'prose-body-2 p-2.5',
+        base: 'p-2.5 prose-body-2',
         icon: 'my-0.5 mr-2',
       },
       md: {
         base: 'p-4 prose-body-1',
-        icon: 'text-2xl mr-2',
+        icon: 'mr-2 text-2xl',
       },
     },
   },
@@ -43,4 +43,5 @@ export const infoboxStyles = tv({
 })
 
 export type InfoboxVariantProps = VariantProps<typeof infoboxStyles>
+
 export type InfoboxSlots = keyof ReturnType<typeof infoboxStyles>

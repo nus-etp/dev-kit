@@ -4,39 +4,42 @@ import { NextResponse } from 'next/server'
 
 import { hasMarkdownVersion, prefersMarkdown } from '~/lib/markdown-for-agents'
 
-interface CspPolicy {
-  'default-src'?: string[]
-  'script-src'?: string[]
-  'style-src'?: string[]
-  'font-src'?: string[]
-  'object-src'?: string[]
-  'base-uri'?: string[]
-  'img-src'?: string[]
-  'form-action'?: string[]
-  'frame-src'?: string[]
-  'frame-ancestors'?: string[]
-  'connect-src'?: string[]
-}
+type CspDirective =
+  | 'default-src'
+  | 'script-src'
+  | 'style-src'
+  | 'font-src'
+  | 'object-src'
+  | 'base-uri'
+  | 'img-src'
+  | 'form-action'
+  | 'frame-src'
+  | 'frame-ancestors'
+  | 'connect-src'
+
+type CspPolicy = Partial<Record<CspDirective, string[]>>
+
+const WHITESPACE_RUNS = /\s{2,}/gu
 
 /**
  * Merges multiple security policies into a single policy string.
  */
-function generateCspHeader(policies: CspPolicy[]): string {
-  const combined = policies.reduce((combined, policy) => {
-    Object.keys(policy).forEach((_directive) => {
-      const directive = _directive as keyof CspPolicy
-      const sources = Array.from(
-        new Set([...(combined[directive] ?? []), ...(policy[directive] ?? [])])
-      )
-      combined[directive] = sources
-    })
+const generateCspHeader = (policies: CspPolicy[]): string => {
+  const sourcesByDirective = new Map<string, string[]>()
 
-    return combined
-  }, {})
+  for (const policy of policies) {
+    for (const [directive, sources] of Object.entries(policy)) {
+      sourcesByDirective.set(directive, [
+        ...(sourcesByDirective.get(directive) ?? []),
+        ...sources,
+      ])
+    }
+  }
 
-  const baseDirectives = Object.entries(combined).map(
+  const baseDirectives = Array.from(
+    sourcesByDirective,
     ([directive, sources]) =>
-      `${directive} ${(sources as string[]).sort().join(' ')}`
+      `${directive} ${[...new Set(sources)].toSorted().join(' ')}`
   )
 
   return [...baseDirectives, 'upgrade-insecure-requests'].join('; ')
@@ -68,8 +71,9 @@ const vercelLivePolicy = {
   'frame-src': ['https://vercel.live'],
 }
 
-export function proxy(request: NextRequest) {
+export const proxy = (request: NextRequest) => {
   const { pathname } = request.nextUrl
+
   const markdownEnabled =
     request.method === 'GET' && hasMarkdownVersion(pathname)
 
@@ -79,13 +83,13 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = '/api/markdown'
     url.searchParams.set('path', pathname)
+
     return NextResponse.rewrite(url)
   }
 
-  // oxlint-disable-next-line no-restricted-properties
   const isVercelPreview = process.env.VERCEL_ENV === 'preview'
+
   const isDev =
-    // oxlint-disable-next-line no-restricted-properties
     process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
 
   // Read more on how to use this nonce with custom scripts:
@@ -102,7 +106,7 @@ export function proxy(request: NextRequest) {
 
   // Replace newline characters and spaces
   const contentSecurityPolicyHeaderValue = cspHeader
-    .replace(/\s{2,}/g, ' ')
+    .replaceAll(WHITESPACE_RUNS, ' ')
     .trim()
 
   const requestHeaders = new Headers(request.headers)
@@ -118,6 +122,7 @@ export function proxy(request: NextRequest) {
       headers: requestHeaders,
     },
   })
+
   response.headers.set(
     'Content-Security-Policy',
     contentSecurityPolicyHeaderValue
