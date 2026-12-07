@@ -12,15 +12,22 @@ import { SIGN_OUT_API_ROUTE } from '~/constants'
 import { trpcHandleableErrorCodeSchema } from '~/validators/trpc'
 
 function handleTRPCError(error: Error): boolean {
-  if (!isTRPCClientError(error)) return false
+  if (!isTRPCClientError(error)) {
+    return false
+  }
   const result = trpcHandleableErrorCodeSchema.safeParse(error)
-  if (!result.success) return false
 
-  const code = result.data.data.code
+  if (!result.success) {
+    return false
+  }
+
+  const { code } = result.data.data
   if (code === 'UNAUTHORIZED') {
     window.location.href = SIGN_OUT_API_ROUTE
+
     return true
   }
+
   return false
 }
 
@@ -47,13 +54,17 @@ export const createQueryClient = () =>
         retry: false,
         onError: (error) => {
           // UNAUTHORIZED is already handled by mutationCache.onError
-          if (handleTRPCError(error)) return
+          if (handleTRPCError(error)) {
+            return
+          }
           // TODO: Log the error to an error reporting service
           console.error('>>> Error in mutation', error)
+
           if (isTRPCClientError(error)) {
             const result = trpcHandleableErrorCodeSchema.safeParse(error)
+
             if (result.success) {
-              const code = result.data.data.code
+              const { code } = result.data.data
               if (code === 'FORBIDDEN') {
                 return toast.error(
                   'You are not allowed to perform this action.'
@@ -63,6 +74,7 @@ export const createQueryClient = () =>
               return toast.error('The requested resource was not found.')
             }
           }
+
           // Default toast
           toast.error('An unexpected error occurred. Please try again later.')
         },
@@ -72,14 +84,13 @@ export const createQueryClient = () =>
         shouldDehydrateQuery: (query) =>
           defaultShouldDehydrateQuery(query) ||
           query.state.status === 'pending',
-        shouldRedactErrors: () => {
+        shouldRedactErrors: () =>
           // We should not catch Next.js server errors
           // as that's how Next.js detects dynamic pages
           // so we cannot redact them.
           // Next.js also automatically redacts errors for us
           // with better digests.
-          return false
-        },
+          false,
       },
       hydrate: {
         deserializeData: SuperJSON.deserialize,

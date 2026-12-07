@@ -17,8 +17,8 @@ export async function browserCreatePkceChallenge(
   const data = encoder.encode(codeVerifier)
   const hashBuffer = await window.crypto.subtle.digest('SHA-256', data)
 
-  const hashArray = Array.from(new Uint8Array(hashBuffer))
+  const hashArray = [...new Uint8Array(hashBuffer)]
   const base64 = btoa(String.fromCharCode(...hashArray))
 
-  return base64.replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
+  return base64.replaceAll('=', '').replaceAll('+', '-').replaceAll('/', '_')
 }

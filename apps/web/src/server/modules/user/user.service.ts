@@ -9,6 +9,7 @@ import { defaultUserSelect } from './user.select'
 
 export const loginUserByEmail = async (email: string, logger?: Logger) => {
   const parsedEmail = parseOneAddress(email)
+
   if (!parsedEmail || parsedEmail.type === 'group') {
     throw new Error('Invalid email address')
   }
@@ -46,6 +47,7 @@ export const loginUserByEmail = async (email: string, logger?: Logger) => {
         userId: user.id,
       },
     })
+
     // isNewUser is read at READ COMMITTED, so two concurrent first-ever logins
     // for the same email can both see "no user" and each emit accountCreated
     // once. Unreachable in the OTP flow (needs two valid OTPs submitted in the
@@ -79,8 +81,8 @@ export const loginUserByOkta = async ({
   sub: string
   email: string
   name?: string | null
-}) => {
-  return await db.$transaction(async (tx) => {
+}) =>
+  await db.$transaction(async (tx) => {
     const user = await tx.user.upsert({
       where: { email },
       update: {
@@ -110,7 +112,6 @@ export const loginUserByOkta = async ({
     })
     return user
   })
-}
 
 /**
  * Logs a user in from a verified Google OIDC identity. Mirrors
@@ -126,8 +127,8 @@ export const loginUserByGoogle = async ({
   sub: string
   email: string
   name?: string | null
-}) => {
-  return await db.$transaction(async (tx) => {
+}) =>
+  await db.$transaction(async (tx) => {
     const user = await tx.user.upsert({
       where: { email },
       update: {
@@ -157,11 +158,9 @@ export const loginUserByGoogle = async ({
     })
     return user
   })
-}
 
-export const getUserById = async (userId: string) => {
-  return await db.user.findUnique({
+export const getUserById = async (userId: string) =>
+  await db.user.findUnique({
     where: { id: userId },
     select: defaultUserSelect,
   })
-}

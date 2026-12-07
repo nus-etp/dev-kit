@@ -27,6 +27,5 @@ export const modes: Record<ChromaticModeKey, { viewport: ViewportKey }> = {
 }
 
 // Mainly for typing available viewports for use in storybook
-export const getViewportByMode = (viewport: ChromaticModeKey) => {
-  return modes[viewport].viewport
-}
+export const getViewportByMode = (viewport: ChromaticModeKey) =>
+  modes[viewport].viewport

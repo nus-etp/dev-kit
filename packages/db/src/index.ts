@@ -10,6 +10,7 @@ const globalForPrisma = global as unknown as {
 
 const createPrisma = () => {
   const pool = new PrismaPg({ connectionString: env.DATABASE_URL })
+
   const prisma = new PrismaClient({ adapter: pool }).$extends(
     kyselyPrismaExtension
   )
@@ -20,7 +21,9 @@ const createPrisma = () => {
 // oxlint-disable-next-line typescript/no-unnecessary-condition
 export const db = globalForPrisma.prisma || createPrisma()
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+if (process.env.NODE_ENV !== 'production') {
+  globalForPrisma.prisma = db
+}
 
 // This export is needed to avoid the TypeScript error:
 // The inferred type of 'prisma' cannot be named without a reference to '../node_modules/@repo/database/src/generated/prisma'.

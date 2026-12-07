@@ -39,17 +39,23 @@ export const Infobox = (originalProps: InfoboxProps) => {
     if (props.icon === null) {
       return null
     }
+
     const iconClassName = styles.icon({ className: props.classNames?.icon })
+
     if (props.icon !== undefined) {
       return <div className={iconClassName}>{props.icon}</div>
     }
+
     switch (variantProps.variant) {
-      case 'error':
+      case 'error': {
         return <BiSolidErrorCircle className={iconClassName} />
-      case 'success':
+      }
+      case 'success': {
         return <BiSolidCheckCircle className={iconClassName} />
-      default:
+      }
+      default: {
         return <BiSolidInfoCircle className={iconClassName} />
+      }
     }
   }, [props.classNames?.icon, props.icon, styles, variantProps.variant])
 

@@ -16,11 +16,13 @@ import {
 // Minimal Logger stub capturing the self-signup audit call.
 const makeAuditLoggerStub = () => {
   const accountCreated = vi.fn<(input: { targetUserId: string }) => void>()
+
   const logger = {
     withBindings: () => ({
       audit: { userManagement: { accountCreated } },
     }),
   } as unknown as Logger
+
   return { logger, accountCreated }
 }
 
@@ -29,7 +31,7 @@ describe('user.service', () => {
     await resetTables(['VerificationToken', 'User', 'Account'])
   })
 
-  describe('loginUserByEmail', () => {
+  describe(loginUserByEmail, () => {
     it('should create a new user and account for a new email', async () => {
       const email = 'newuser@example.com'
 
@@ -43,6 +45,7 @@ describe('user.service', () => {
       const dbUser = await db.user.findUnique({
         where: { email },
       })
+
       expect(dbUser).toBeDefined()
       expect(dbUser?.email).toBe(email)
 
@@ -53,6 +56,7 @@ describe('user.service', () => {
           provider: AccountProvider.Email,
         },
       })
+
       expect(account).toBeDefined()
       expect(account?.providerAccountId).toBe(email)
     })
@@ -62,12 +66,12 @@ describe('user.service', () => {
       const { logger, accountCreated } = makeAuditLoggerStub()
 
       const user = await loginUserByEmail(email, logger)
-      expect(accountCreated).toHaveBeenCalledTimes(1)
+      expect(accountCreated).toHaveBeenCalledOnce()
       expect(accountCreated).toHaveBeenCalledWith({ targetUserId: user.id })
 
       // A returning login must not re-emit the signup event.
       await loginUserByEmail(email, logger)
-      expect(accountCreated).toHaveBeenCalledTimes(1)
+      expect(accountCreated).toHaveBeenCalledOnce()
     })
 
     it('should parse and store the name from email address', async () => {
@@ -97,6 +101,7 @@ describe('user.service', () => {
       const users = await db.user.findMany({
         where: { email },
       })
+
       expect(users).toHaveLength(1)
     })
 
@@ -116,6 +121,7 @@ describe('user.service', () => {
           provider: AccountProvider.Email,
         },
       })
+
       expect(accounts).toHaveLength(1)
     })
 
@@ -158,6 +164,7 @@ describe('user.service', () => {
           provider: AccountProvider.Email,
         },
       })
+
       expect(account?.providerAccountId).toBe(email)
     })
 
@@ -170,6 +177,7 @@ describe('user.service', () => {
       const dbUser = await db.user.findUnique({
         where: { email },
       })
+
       const account = await db.account.findFirst({
         where: {
           userId: user.id,
@@ -190,7 +198,7 @@ describe('user.service', () => {
       ]
 
       const users = await Promise.all(
-        emails.map((email) => loginUserByEmail(email))
+        emails.map(async (email) => loginUserByEmail(email))
       )
 
       // All users should have unique IDs
@@ -211,6 +219,7 @@ describe('user.service', () => {
             provider: AccountProvider.Email,
           },
         })
+
         expect(accounts).toHaveLength(1)
       }
     })
@@ -251,7 +260,7 @@ describe('user.service', () => {
     })
   })
 
-  describe('loginUserByOkta', () => {
+  describe(loginUserByOkta, () => {
     it('should create a user and an Okta account for a new identity', async () => {
       const sub = 'okta-sub-001'
       const email = 'okta.newuser@example.com'
@@ -264,6 +273,7 @@ describe('user.service', () => {
       const account = await db.account.findFirst({
         where: { userId: user.id, provider: AccountProvider.Okta },
       })
+
       expect(account?.provider).toBe('okta')
       expect(account?.providerAccountId).toBe(sub)
     })
@@ -280,6 +290,7 @@ describe('user.service', () => {
       const accounts = await db.account.findMany({
         where: { userId: user1.id, provider: AccountProvider.Okta },
       })
+
       expect(accounts).toHaveLength(1)
     })
 
@@ -296,6 +307,7 @@ describe('user.service', () => {
         where: { userId: emailUser.id },
         orderBy: { provider: 'asc' },
       })
+
       expect(accounts.map((a) => a.provider)).toStrictEqual(['email', 'okta'])
 
       const users = await db.user.findMany({ where: { email } })
@@ -318,7 +330,7 @@ describe('user.service', () => {
     })
   })
 
-  describe('loginUserByGoogle', () => {
+  describe(loginUserByGoogle, () => {
     it('should create a user and a Google account for a new identity', async () => {
       const sub = 'google-sub-001'
       const email = 'google.newuser@example.com'
@@ -331,6 +343,7 @@ describe('user.service', () => {
       const account = await db.account.findFirst({
         where: { userId: user.id, provider: AccountProvider.Google },
       })
+
       expect(account?.provider).toBe('google')
       expect(account?.providerAccountId).toBe(sub)
     })
@@ -347,6 +360,7 @@ describe('user.service', () => {
       const accounts = await db.account.findMany({
         where: { userId: user1.id, provider: AccountProvider.Google },
       })
+
       expect(accounts).toHaveLength(1)
     })
 
@@ -364,6 +378,7 @@ describe('user.service', () => {
         where: { userId: emailUser.id },
         orderBy: { provider: 'asc' },
       })
+
       expect(accounts.map((a) => a.provider)).toStrictEqual([
         'email',
         'google',
@@ -375,9 +390,10 @@ describe('user.service', () => {
     })
   })
 
-  describe('getUserById', () => {
+  describe(getUserById, () => {
     it('should return user when user exists', async () => {
       const email = 'getuser@example.com'
+
       const createdUser = await db.user.create({
         data: { email, name: 'Test user' },
       })

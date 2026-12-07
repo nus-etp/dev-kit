@@ -37,17 +37,17 @@ export const EmailStep = ({ onNext }: EmailStepProps) => {
 
   const loginMutation = useMutation(
     trpc.auth.email.login.mutationOptions({
-      onMutate: () => {
-        return setQueryError('')
-      },
+      onMutate: async () => setQueryError(''),
       onSuccess: (res, req) => {
-        return onNext({
+        onNext({
           email: res.email,
           otpPrefix: res.otpPrefix,
           codeChallenge: req.codeChallenge,
         })
       },
-      onError: (error) => setError('email', { message: error.message }),
+      onError: (error) => {
+        setError('email', { message: error.message })
+      },
     })
   )
 
@@ -57,7 +57,9 @@ export const EmailStep = ({ onNext }: EmailStepProps) => {
     <form
       noValidate
       onSubmit={handleSubmit(({ email }) => {
-        if (isPending) return
+        if (isPending) {
+          return
+        }
         setNewChallengePending(true)
         newChallenge()
           .then((codeChallenge) => {
@@ -65,8 +67,10 @@ export const EmailStep = ({ onNext }: EmailStepProps) => {
               toast.error(
                 'Something went wrong generating a sign-in challenge. Please try again.'
               )
+
               return
             }
+
             loginMutation.mutate({ email, codeChallenge })
           })
           .catch(console.error)
@@ -87,7 +91,7 @@ export const EmailStep = ({ onNext }: EmailStepProps) => {
             }}
             errorMessage={error?.message ?? queryError}
             isRequired
-            isInvalid={!!error || !!queryError}
+            isInvalid={Boolean(error) || Boolean(queryError)}
             {...field}
             label="Log in with your email address"
           />

@@ -15,15 +15,14 @@ import { env } from '~/env'
 import type { AppRouter } from '~/server/api/root'
 import { getBaseUrl } from '~/utils/get-base-url'
 
-let clientQueryClientSingleton: QueryClient | undefined = undefined
+let clientQueryClientSingleton: QueryClient | undefined
 const getQueryClient = () => {
   if (typeof window === 'undefined') {
     // Server: always make a new query client
     return createQueryClient()
-  } else {
-    // Browser: use singleton pattern to keep the same query client
-    return (clientQueryClientSingleton ??= createQueryClient())
   }
+  // Browser: use singleton pattern to keep the same query client
+  return (clientQueryClientSingleton ??= createQueryClient())
 }
 
 export const { useTRPC, TRPCProvider } = createTRPCContext<AppRouter>()
@@ -41,18 +40,21 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
         }),
         httpLink({
           transformer: SuperJSON,
-          url: getBaseUrl() + '/api/trpc',
+          url: `${getBaseUrl()}/api/trpc`,
           headers() {
             const headers = new Headers()
             headers.set('x-trpc-source', 'nextjs-react')
+
             if (env.NEXT_PUBLIC_APP_VERSION) {
               headers.set(APP_VERSION_HEADER_KEY, env.NEXT_PUBLIC_APP_VERSION)
             }
+
             return headers
           },
-          fetch(url, options) {
+          async fetch(url, options) {
             return fetch(url, options).then((response) => {
               const serverVersion = response.headers.get(APP_VERSION_HEADER_KEY)
+
               if (
                 serverVersion &&
                 env.NEXT_PUBLIC_APP_VERSION &&
@@ -60,6 +62,7 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
               ) {
                 window.dispatchEvent(new Event(REQUIRE_UPDATE_EVENT))
               }
+
               return response
             })
           },

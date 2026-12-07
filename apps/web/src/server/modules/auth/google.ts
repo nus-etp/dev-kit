@@ -33,11 +33,13 @@ interface GoogleEnv {
  */
 const getGoogleEnv = (): GoogleEnv => {
   const { GOOGLE_ISSUER, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = env
+
   if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
     throw new Error(
       'Google SSO is not configured: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET'
     )
   }
+
   return {
     issuer: GOOGLE_ISSUER,
     clientId: GOOGLE_CLIENT_ID,
@@ -49,16 +51,17 @@ const getGoogleEnv = (): GoogleEnv => {
 // discovery error doesn't poison every subsequent login.
 let configPromise: Promise<oidc.Configuration> | undefined
 
-export const getGoogleConfig = (): Promise<oidc.Configuration> => {
+export const getGoogleConfig = async (): Promise<oidc.Configuration> => {
   if (!configPromise) {
     const { issuer, clientId, clientSecret } = getGoogleEnv()
     configPromise = oidc
       .discovery(new URL(issuer), clientId, clientSecret)
-      .catch((err: unknown) => {
+      .catch((error: unknown) => {
         configPromise = undefined
-        throw err
+        throw error
       })
   }
+
   return configPromise
 }
 

@@ -22,6 +22,7 @@ const SECTION_STYLES: Record<string, string> = {
 
 function SectionLabel({ title }: { title: ReleaseSection['title'] }) {
   const className = SECTION_STYLES[title] ?? 'bg-gray-200 text-gray-800'
+
   return (
     <span
       className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${className}`}

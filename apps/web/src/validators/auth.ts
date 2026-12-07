@@ -5,14 +5,16 @@ import { nusEmailSchema } from './email'
 export const OTP_LENGTH = 8
 export const OTP_PREFIX_LENGTH = 3
 export const PKCE_LENGTH = 128 // max length as per RFC 7636
+
 export const PKCE_VERIFIER_ALPHABET =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'
 
 export const validateCodeChallenge = (val: string) => {
   try {
-    let base64 = val.replace(/-/g, '+').replace(/_/g, '/')
+    let base64 = val.replaceAll('-', '+').replaceAll('_', '/')
 
     const padding = base64.length % 4
+
     if (padding) {
       base64 += '='.repeat(4 - (base64.length % 4))
     }

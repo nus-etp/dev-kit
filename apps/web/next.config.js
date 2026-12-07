@@ -8,9 +8,12 @@ import { createJiti } from 'jiti'
 // The starter kit itself is intentionally unversioned — child apps add a
 // `version` field (e.g. via the /release skill) and it flows through here.
 const { version } = JSON.parse(
-  readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')
 )
-if (version) process.env.NEXT_PUBLIC_APP_VERSION ||= version
+
+if (version) {
+  process.env.NEXT_PUBLIC_APP_VERSION ||= version
+}
 
 const jiti = createJiti(import.meta.url)
 

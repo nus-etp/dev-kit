@@ -52,6 +52,7 @@ export const emailAuthRouter = createTRPCRouter({
         role: 'user',
         privileged: true,
       })
+
       return user
     }),
 })

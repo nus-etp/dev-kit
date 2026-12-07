@@ -29,5 +29,6 @@ export const sessionOptions: SessionOptions = {
 
 export async function getSession() {
   const cookieStore = await cookies()
-  return getIronSession<SessionData>(cookieStore, sessionOptions)
+
+  return await getIronSession<SessionData>(cookieStore, sessionOptions)
 }

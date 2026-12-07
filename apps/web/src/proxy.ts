@@ -25,9 +25,13 @@ function generateCspHeader(policies: CspPolicy[]): string {
   const combined = policies.reduce((combined, policy) => {
     Object.keys(policy).forEach((_directive) => {
       const directive = _directive as keyof CspPolicy
-      const sources = Array.from(
-        new Set([...(combined[directive] ?? []), ...(policy[directive] ?? [])])
-      )
+
+      const sources = [
+        ...new Set([
+          ...(combined[directive] ?? []),
+          ...(policy[directive] ?? []),
+        ]),
+      ]
       combined[directive] = sources
     })
 
@@ -70,6 +74,7 @@ const vercelLivePolicy = {
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+
   const markdownEnabled =
     request.method === 'GET' && hasMarkdownVersion(pathname)
 
@@ -79,11 +84,13 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = '/api/markdown'
     url.searchParams.set('path', pathname)
+
     return NextResponse.rewrite(url)
   }
 
   // oxlint-disable-next-line no-restricted-properties
   const isVercelPreview = process.env.VERCEL_ENV === 'preview'
+
   const isDev =
     // oxlint-disable-next-line no-restricted-properties
     process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
@@ -102,7 +109,7 @@ export function proxy(request: NextRequest) {
 
   // Replace newline characters and spaces
   const contentSecurityPolicyHeaderValue = cspHeader
-    .replace(/\s{2,}/g, ' ')
+    .replaceAll(/\s{2,}/g, ' ')
     .trim()
 
   const requestHeaders = new Headers(request.headers)
@@ -118,6 +125,7 @@ export function proxy(request: NextRequest) {
       headers: requestHeaders,
     },
   })
+
   response.headers.set(
     'Content-Security-Policy',
     contentSecurityPolicyHeaderValue

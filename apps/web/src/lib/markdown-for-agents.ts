@@ -19,6 +19,7 @@ function parseAccept(accept: string): AcceptEntry[] {
     const [rawType, ...params] = part.trim().split(';')
     const qParam = params.map((p) => p.trim()).find((p) => p.startsWith('q='))
     const q = qParam ? Number.parseFloat(qParam.slice(2)) : 1
+
     return {
       type: (rawType ?? '').trim().toLowerCase(),
       q: Number.isNaN(q) ? 1 : q,
@@ -32,13 +33,19 @@ function parseAccept(accept: string): AcceptEntry[] {
  * `text/markdown`) therefore keep getting HTML.
  */
 export function prefersMarkdown(accept: string | null): boolean {
-  if (!accept) return false
+  if (!accept) {
+    return false
+  }
 
   const entries = parseAccept(accept)
   const md = entries.find((e) => e.type === 'text/markdown')
-  if (!md || md.q <= 0) return false
+
+  if (!md || md.q <= 0) {
+    return false
+  }
 
   const html = entries.find((e) => e.type === 'text/html')
+
   return !html || md.q >= html.q
 }
 

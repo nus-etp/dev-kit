@@ -25,17 +25,20 @@ export const trpc = createTRPCOptionsProxy<AppRouter>({
 
 export function HydrateClient(props: { children: React.ReactNode }) {
   const queryClient = getQueryClient()
+
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       {props.children}
     </HydrationBoundary>
   )
 }
+
 // oxlint-disable-next-line typescript/no-explicit-any
 export async function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(
   queryOptions: T
 ) {
   const queryClient = getQueryClient()
+
   if (queryOptions.queryKey[1]?.type === 'infinite') {
     // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-explicit-any
     await queryClient.prefetchInfiniteQuery(queryOptions as any)

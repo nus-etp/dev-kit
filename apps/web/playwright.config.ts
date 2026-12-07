@@ -1,19 +1,20 @@
-import path from 'path'
-import { fileURLToPath } from 'url'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { defineConfig, devices } from '@playwright/test'
 import dotenv from 'dotenv'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const __dirname = import.meta.dirname
 
 dotenv.config({ path: path.resolve(__dirname, '.env.e2e'), quiet: true })
 
 const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3111'
+
 console.log(`ℹ️ Using base URL "${baseUrl}"`)
 
 const opts = {
   // launch headless on CI, in browser locally
-  headless: !!process.env.CI || !!process.env.PLAYWRIGHT_HEADLESS,
+  headless: Boolean(process.env.CI) || Boolean(process.env.PLAYWRIGHT_HEADLESS),
   // collectCoverage: !!process.env.PLAYWRIGHT_HEADLESS,
 }
 

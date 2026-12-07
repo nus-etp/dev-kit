@@ -20,8 +20,11 @@ const ALLOWED_EMAIL_DOMAINS = ['nus.edu.sg', 'nusx.edu.sg', 'a5x.ai']
 export const nusEmailSchema = emailSchema.refine(
   (email) => {
     const parsedEmail = parseOneAddress(email)
+
     // Should not happen due to emailSchema validation
-    if (!parsedEmail || parsedEmail.type === 'group') return false
+    if (!parsedEmail || parsedEmail.type === 'group') {
+      return false
+    }
     return ALLOWED_EMAIL_DOMAINS.some(
       (domain) =>
         parsedEmail.domain === domain ||

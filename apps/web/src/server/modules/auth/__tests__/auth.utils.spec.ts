@@ -6,7 +6,7 @@ import {
 } from '../auth.utils'
 
 describe('auth.utils', () => {
-  describe('createVfnIdentifier', () => {
+  describe(createVfnIdentifier, () => {
     it('should create different identifiers for different codeChallenges with same email', () => {
       const email = 'test@example.com'
       const codeChallenge1 = 'codeChallenge-1'
@@ -16,6 +16,7 @@ describe('auth.utils', () => {
         email,
         codeChallenge: codeChallenge1,
       })
+
       const identifier2 = createVfnIdentifier({
         email,
         codeChallenge: codeChallenge2,
@@ -30,15 +31,17 @@ describe('auth.utils', () => {
 
       const identifier1 = createVfnIdentifier({
         email,
-        codeChallenge: codeChallenge,
+        codeChallenge,
       })
+
       const identifier2 = createVfnIdentifier({
         email,
-        codeChallenge: codeChallenge,
+        codeChallenge,
       })
+
       const identifier3 = createVfnIdentifier({
         email,
-        codeChallenge: codeChallenge,
+        codeChallenge,
       })
 
       expect(identifier1).toBe(identifier2)
@@ -46,10 +49,10 @@ describe('auth.utils', () => {
     })
   })
 
-  describe('createVfnPrefix', () => {
+  describe(createVfnPrefix, () => {
     it('should only contain uppercase letters from the allowed alphabet', () => {
       const prefix = createVfnPrefix()
-      const allowedChars = /^[ABCDEFGHJKLMNPQRSTUVWXYZ]+$/
+      const allowedChars = /^[A-HJKLMNP-Z]+$/
       expect(prefix).toMatch(allowedChars)
     })
 
@@ -77,12 +80,13 @@ describe('auth.utils', () => {
     })
   })
 
-  describe('createAuthToken', () => {
+  describe(createAuthToken, () => {
     const testEmail = 'test@example.com'
     const testCodeChallenge = 'test-codeChallenge-123'
 
     it('should generate tokens of sufficient entropy', () => {
       const N = 50
+
       const tokens = Array.from({ length: N }).map(
         () =>
           createAuthToken({
@@ -99,10 +103,12 @@ describe('auth.utils', () => {
         email: testEmail,
         codeChallenge: testCodeChallenge,
       })
+
       const result2 = createAuthToken({
         email: testEmail,
         codeChallenge: testCodeChallenge,
       })
+
       const result3 = createAuthToken({
         email: testEmail,
         codeChallenge: testCodeChallenge,
@@ -121,6 +127,7 @@ describe('auth.utils', () => {
         email: email1,
         codeChallenge: testCodeChallenge,
       })
+
       const result2 = createAuthToken({
         email: email2,
         codeChallenge: testCodeChallenge,
@@ -138,6 +145,7 @@ describe('auth.utils', () => {
         email: testEmail,
         codeChallenge: codeChallenge1,
       })
+
       const result2 = createAuthToken({
         email: testEmail,
         codeChallenge: codeChallenge2,
@@ -157,6 +165,7 @@ describe('auth.utils', () => {
             codeChallenge: testCodeChallenge,
           }).token
       )
+
       const combinedString = tokens.join('')
 
       expect(combinedString).not.toContain('I')
@@ -166,7 +175,7 @@ describe('auth.utils', () => {
     })
   })
 
-  describe('isValidToken', () => {
+  describe(isValidToken, () => {
     const testEmail = 'test@example.com'
     const testCodeChallenge = 'test-codeChallenge-123'
 
@@ -191,6 +200,7 @@ describe('auth.utils', () => {
         email: testEmail,
         codeChallenge: testCodeChallenge,
       })
+
       const { token: invalidToken } = createAuthToken({
         email: testEmail,
         codeChallenge: testCodeChallenge,
@@ -211,6 +221,7 @@ describe('auth.utils', () => {
         email: testEmail,
         codeChallenge: testCodeChallenge,
       })
+
       const differentEmail = 'different@example.com'
 
       const isValid = isValidToken({
@@ -228,6 +239,7 @@ describe('auth.utils', () => {
         email: testEmail,
         codeChallenge: testCodeChallenge,
       })
+
       const differentCodeChallenge = 'different-codeChallenge'
 
       const isValid = isValidToken({
@@ -245,7 +257,8 @@ describe('auth.utils', () => {
         email: testEmail,
         codeChallenge: testCodeChallenge,
       })
-      const tamperedHash = hashedToken.slice(0, -1) + 'X'
+
+      const tamperedHash = `${hashedToken.slice(0, -1)}X`
 
       const isValid = isValidToken({
         token,
@@ -291,6 +304,7 @@ describe('auth.utils', () => {
 
     it('should validate tokens with special characters in email', () => {
       const specialEmail = 'user+tag@example.com'
+
       const { token, hashedToken } = createAuthToken({
         email: specialEmail,
         codeChallenge: testCodeChallenge,
@@ -337,8 +351,9 @@ describe('auth.utils', () => {
       const tokens = users.map(({ email, codeChallenge }) => {
         const { token, hashedToken } = createAuthToken({
           email,
-          codeChallenge: codeChallenge,
+          codeChallenge,
         })
+
         return { email, codeChallenge, token, hashedToken }
       })
 
@@ -347,9 +362,10 @@ describe('auth.utils', () => {
         const isValid = isValidToken({
           token,
           email,
-          codeChallenge: codeChallenge,
+          codeChallenge,
           hash: hashedToken,
         })
+
         expect(isValid).toBe(true)
       })
 
@@ -383,6 +399,7 @@ describe('auth.utils', () => {
         codeChallenge: codeChallenge2,
         hash: hash1,
       })
+
       expect(crossValidation1).toBe(false)
 
       // Token from session 2 should not validate with codeChallenge from session 1
@@ -392,6 +409,7 @@ describe('auth.utils', () => {
         codeChallenge: codeChallenge1,
         hash: hash2,
       })
+
       expect(crossValidation2).toBe(false)
 
       // But each token should still work with its own codeChallenge

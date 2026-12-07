@@ -15,8 +15,8 @@ import { SIGN_OUT_API_ROUTE } from '~/constants'
  * const res = await trpc.post.all();
  *       ^? Post[]
  */
-export const createCaller = async (contextFn = createContext) => {
-  return callerFactory(await contextFn(), {
+export const createCaller = async (contextFn = createContext) =>
+  callerFactory(await contextFn(), {
     onError: ({ error }) => {
       switch (error.code) {
         case 'NOT_FOUND':
@@ -30,4 +30,3 @@ export const createCaller = async (contextFn = createContext) => {
       }
     },
   })
-}

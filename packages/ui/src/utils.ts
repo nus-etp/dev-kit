@@ -26,6 +26,7 @@ export const mapPropsVariants = <
       if (key in props) {
         return { ...acc, [key]: props[key] }
       }
+
       return acc
     },
     {} as Pick<T, K>
@@ -38,5 +39,6 @@ export const mapPropsVariants = <
 
     return [omitted, picked] as [Omit<T, K>, Pick<T, K>]
   }
+
   return [props, picked] as [T, Pick<T, K>]
 }

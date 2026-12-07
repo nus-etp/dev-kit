@@ -6,6 +6,7 @@ export const authRouter = createTRPCRouter({
   logout: publicProcedure.mutation(({ ctx }) => {
     const { sessionId, userId } = ctx.session
     ctx.session.destroy()
+
     if (sessionId && userId) {
       ctx.logger.audit.authn.sessionTerminated({
         sessionId,
@@ -13,6 +14,7 @@ export const authRouter = createTRPCRouter({
         reason: 'logout',
       })
     }
+
     return
   }),
 })

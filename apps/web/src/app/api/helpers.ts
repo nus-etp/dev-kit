@@ -30,6 +30,7 @@ export function handleTRPCError(
 ) {
   if (e instanceof TRPCError) {
     const statusCode = getHTTPStatusCodeFromError(e)
+
     return Response.json(
       { error: e.message || fallbackMessage },
       { status: statusCode, headers }

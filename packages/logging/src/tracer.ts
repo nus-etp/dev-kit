@@ -6,8 +6,9 @@ export function initTracer({ service }: { service?: string } = {}) {
   if (!service) {
     return
   }
+
   tracer.init({
-    service: service,
+    service,
     env: env.NEXT_PUBLIC_APP_ENV,
     version: env.NEXT_PUBLIC_APP_VERSION,
     logInjection: true,

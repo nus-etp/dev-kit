@@ -39,12 +39,14 @@ export async function GET(request: Request) {
   }
 
   let destination = AUTHED_ROOT_ROUTE
+
   try {
     if (!codeVerifier || !expectedState || !expectedNonce) {
       throw new Error('Missing Okta login cookies (expired or tampered)')
     }
 
     const config = await getOktaConfig()
+
     const tokens = await oidc.authorizationCodeGrant(
       config,
       new URL(request.url),
@@ -57,9 +59,11 @@ export async function GET(request: Request) {
 
     const claims = tokens.claims()
     const email = typeof claims?.email === 'string' ? claims.email : undefined
+
     if (!claims?.sub || !email) {
       throw new Error('Okta id_token is missing required sub/email claims')
     }
+
     const name = typeof claims.name === 'string' ? claims.name : null
 
     const user = await loginUserByOkta({ sub: claims.sub, email, name })
@@ -73,11 +77,11 @@ export async function GET(request: Request) {
       action: 'okta.callback',
       context: { userId: user.id },
     })
-  } catch (err) {
+  } catch (error) {
     logger.error({
       message: 'Okta login failed',
       action: 'okta.callback',
-      error: err,
+      error: error,
     })
     destination = LOGIN_ERROR_ROUTE
   }

@@ -28,8 +28,9 @@ export const sendMail = async (params: {
   }
 
   console.warn(
-    '!!!! This should not be seen on prod !!!! POSTMAN_API_KEY missing. Logging the following mail: ',
+    '!!!! This should not be seen on prod !!!! POSTMAN_API_KEY missing. Logging the following mail:',
     params
   )
+
   return
 }

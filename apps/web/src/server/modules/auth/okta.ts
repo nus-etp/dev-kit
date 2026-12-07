@@ -32,11 +32,13 @@ interface OktaEnv {
  */
 const getOktaEnv = (): OktaEnv => {
   const { OKTA_ISSUER, OKTA_CLIENT_ID, OKTA_CLIENT_SECRET } = env
+
   if (!OKTA_ISSUER || !OKTA_CLIENT_ID || !OKTA_CLIENT_SECRET) {
     throw new Error(
       'Okta SSO is not configured: set OKTA_ISSUER, OKTA_CLIENT_ID and OKTA_CLIENT_SECRET'
     )
   }
+
   return {
     issuer: OKTA_ISSUER,
     clientId: OKTA_CLIENT_ID,
@@ -48,16 +50,17 @@ const getOktaEnv = (): OktaEnv => {
 // discovery error doesn't poison every subsequent login.
 let configPromise: Promise<oidc.Configuration> | undefined
 
-export const getOktaConfig = (): Promise<oidc.Configuration> => {
+export const getOktaConfig = async (): Promise<oidc.Configuration> => {
   if (!configPromise) {
     const { issuer, clientId, clientSecret } = getOktaEnv()
     configPromise = oidc
       .discovery(new URL(issuer), clientId, clientSecret)
-      .catch((err: unknown) => {
+      .catch((error: unknown) => {
         configPromise = undefined
-        throw err
+        throw error
       })
   }
+
   return configPromise
 }
 

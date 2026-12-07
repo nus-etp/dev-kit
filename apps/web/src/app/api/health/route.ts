@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
     const result = await caller.healthcheck()
 
     return Response.json(result, { status: 200 })
-  } catch (e) {
-    return handleTRPCError(e, 'Healthcheck failed')
+  } catch (error) {
+    return handleTRPCError(error, 'Healthcheck failed')
   }
 }

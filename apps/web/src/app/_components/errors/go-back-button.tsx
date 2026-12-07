@@ -16,7 +16,9 @@ export const GoBackButton = () => {
     setCanGoBack(window.history.length > 1)
   }, [])
 
-  if (!canGoBack) return null
+  if (!canGoBack) {
+    return null
+  }
 
   const handleBack = () => {
     router.back()

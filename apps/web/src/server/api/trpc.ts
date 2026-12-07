@@ -52,6 +52,7 @@ export const createTRPCContext = async ({
   const logger = createLogger({ path: 'trpc', headers })
 
   const session = await getSession()
+
   return {
     logger,
     headers,
@@ -100,7 +101,7 @@ const t = initTRPC
  *
  * @see https://trpc.io/docs/server/server-side-calls
  */
-export const createCallerFactory = t.createCallerFactory
+export const { createCallerFactory } = t
 
 /**
  * 3. ROUTER & PROCEDURE (THE IMPORTANT BIT)
@@ -118,6 +119,7 @@ export const createTRPCRouter = t.router
 
 const loggerMiddleware = t.middleware(async ({ ctx, next, path }) => {
   const start = performance.now()
+
   // Rebuild the logger so the procedure path lands in the root `path` field
   // (not the action) and the session is surfaced as user_id / correlation_id.
   const logger = createLogger({
@@ -145,6 +147,7 @@ const loggerMiddleware = t.middleware(async ({ ctx, next, path }) => {
     })
   } else {
     const statusCode = getHTTPStatusCodeFromError(result.error)
+
     // Keep the message stable for aggregation; the error (and its message)
     // travel in the `error` field.
     const logPayload = {
@@ -169,12 +172,13 @@ const loggerMiddleware = t.middleware(async ({ ctx, next, path }) => {
 const rateLimitMiddleware = t.middleware(async ({ ctx, next, meta, path }) => {
   const rateLimitOptions =
     meta?.rateLimitOptions === undefined ? {} : meta.rateLimitOptions
+
   if (rateLimitOptions === null) {
-    return next()
+    return await next()
   }
 
   if (env.NODE_ENV === 'test') {
-    return next()
+    return await next()
   }
 
   try {
@@ -186,6 +190,7 @@ const rateLimitMiddleware = t.middleware(async ({ ctx, next, meta, path }) => {
       }),
       options: rateLimitOptions,
     })
+
     return next()
   } catch (error) {
     // Handle rate limit error separately to add rate limit headers
@@ -205,14 +210,16 @@ const rateLimitMiddleware = t.middleware(async ({ ctx, next, meta, path }) => {
         )} seconds.`,
       })
     }
+
     throw error
   }
 })
 
-const authMiddleware = t.middleware(({ ctx, next }) => {
+const authMiddleware = t.middleware(async ({ ctx, next }) => {
   if (!ctx.session.userId) {
     throw new TRPCError({ code: 'UNAUTHORIZED' })
   }
+
   return next({
     ctx: {
       // infers the `session` as non-nullable

@@ -8,9 +8,7 @@ const globalForRedis = global as unknown as {
 
 // Shared options regardless of whether we connect via URL or discrete fields.
 const sharedOptions = {
-  retryStrategy: (attempt: number) => {
-    return Math.min(attempt * 100, 5000)
-  },
+  retryStrategy: (attempt: number) => Math.min(attempt * 100, 5000),
   // Only reconnect when the error contains "READONLY"
   // during node failover, this is thrown: 149: -READONLY You can't write against a read only replica.
   reconnectOnError: (error: Error) => error.message.includes('READONLY'),
@@ -21,6 +19,7 @@ const createRedisClient = (): Redis | null => {
     console.warn(
       '!!!! Neither REDIS_URL nor CACHE_HOSTNAME is set, Redis client will not be created. !!!!'
     )
+
     return null
   }
 
@@ -44,6 +43,6 @@ const createRedisClient = (): Redis | null => {
 }
 
 export const redis =
-  globalForRedis.redis !== undefined
-    ? globalForRedis.redis
-    : createRedisClient()
+  globalForRedis.redis === undefined
+    ? createRedisClient()
+    : globalForRedis.redis

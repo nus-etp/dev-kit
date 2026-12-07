@@ -34,7 +34,7 @@ export const LandingPageComponent = ({
           <LandingPageHeader isAuthed={isAuthed} />
           <div className="flex flex-col py-14 md:flex-row md:py-22">
             <div className="flex flex-1 flex-col">
-              <h1 className="lg:prose-responsive-display-heavy-1280 md:prose-responsive-display-heavy-480 prose-responsive-display-heavy text-base-content-strong">
+              <h1 className="prose-responsive-display-heavy text-base-content-strong md:prose-responsive-display-heavy-480 lg:prose-responsive-display-heavy-1280">
                 Build production ready applications in minutes.
               </h1>
               <p className="prose-body-1 text-base-content-default mt-4">

@@ -8,7 +8,7 @@ const service =
   process.env.DD_SERVICE ??
   (process.env.NEXT_PUBLIC_APP_NAME ?? 'starter-kit')
     .toLowerCase()
-    .replace(/\s+/g, '-')
+    .replaceAll(/\s+/g, '-')
 
 // Instantiate once per process. `createBaseLogger(scope)` builds a
 // request-scoped logger; `createBaseLogger.system(scope)` for request-less
@@ -22,6 +22,7 @@ export const createBaseLogger = createLogging({
 })
 
 export type { Logger }
+
 export type ScopedLogger = Logger
 
 export interface WithLogger {

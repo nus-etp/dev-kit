@@ -24,7 +24,7 @@ describe('auth.service', () => {
     await resetTables(['VerificationToken', 'User', 'Account'])
   })
 
-  describe('emailLogin', () => {
+  describe(emailLogin, () => {
     it('should create a verification token and send OTP email', async () => {
       const email = 'test@example.com'
       const codeChallenge = 'test-codeChallenge-123'
@@ -39,9 +39,11 @@ describe('auth.service', () => {
 
       // Verify token was created in database with vfnIdentifier
       const vfnIdentifier = createVfnIdentifier({ email, codeChallenge })
+
       const token = await db.verificationToken.findUnique({
         where: { identifier: vfnIdentifier },
       })
+
       expect(token).toBeDefined()
       expect(mockedMailService.sendMail).toHaveBeenCalledWith({
         body: expect.any(String),
@@ -54,11 +56,11 @@ describe('auth.service', () => {
       const email = 'test@example.com'
       const codeChallenge = 'test-codeChallenge-123'
 
-      await emailLogin({ email, codeChallenge: codeChallenge })
+      await emailLogin({ email, codeChallenge })
 
-      await expect(
-        emailLogin({ email, codeChallenge: codeChallenge })
-      ).rejects.toThrow('Please refresh and try again.')
+      await expect(emailLogin({ email, codeChallenge })).rejects.toThrow(
+        'Please refresh and try again.'
+      )
     })
 
     it('should allow different codeChallenges for same email', async () => {
@@ -74,13 +76,16 @@ describe('auth.service', () => {
         email,
         codeChallenge: codeChallenge1,
       })
+
       const vfnIdentifier2 = createVfnIdentifier({
         email,
         codeChallenge: codeChallenge2,
       })
+
       const token1 = await db.verificationToken.findUnique({
         where: { identifier: vfnIdentifier1 },
       })
+
       const token2 = await db.verificationToken.findUnique({
         where: { identifier: vfnIdentifier2 },
       })
@@ -91,7 +96,7 @@ describe('auth.service', () => {
     })
   })
 
-  describe('emailVerifyOtp', () => {
+  describe(emailVerifyOtp, () => {
     it('should successfully verify a valid OTP', async () => {
       const email = 'test@example.com'
       const codeVerifier = ssCreatePkceVerifier()
@@ -107,9 +112,11 @@ describe('auth.service', () => {
 
       // Token should be deleted after successful verification
       const vfnIdentifier = createVfnIdentifier({ email, codeChallenge })
+
       const verificationToken = await db.verificationToken.findUnique({
         where: { identifier: vfnIdentifier },
       })
+
       expect(verificationToken).toBeNull()
     })
 
@@ -127,6 +134,7 @@ describe('auth.service', () => {
         emailVerifyOtp({ email, token, codeVerifier: wrongVerifier, logger })
       ).rejects.toThrow()
     })
+
     it('should throw error for non-existent codeChallenge', async () => {
       const email = 'test@example.com'
       const codeVerifier = ssCreatePkceVerifier()
@@ -166,7 +174,7 @@ describe('auth.service', () => {
       const codeChallenge = ssCreatePkceChallenge(codeVerifier)
       const wrongToken = 'WRONG6'
 
-      await emailLogin({ email, codeChallenge: codeChallenge })
+      await emailLogin({ email, codeChallenge })
       await expect(
         emailVerifyOtp({ email, token: wrongToken, codeVerifier, logger })
       ).rejects.toThrow('Token is invalid or has expired')
@@ -179,13 +187,14 @@ describe('auth.service', () => {
 
       const { token, hashedToken } = createAuthToken({
         email,
-        codeChallenge: codeChallenge,
+        codeChallenge,
       })
 
       const vfnIdentifier = createVfnIdentifier({
         email,
-        codeChallenge: codeChallenge,
+        codeChallenge,
       })
+
       // Create a verification token with an old issuedAt date
       const oldDate = add(new Date(), { seconds: -700 }) // 700 seconds ago (beyond 600s expiry)
       await db.verificationToken.create({
@@ -207,16 +216,19 @@ describe('auth.service', () => {
       const codeChallenge = ssCreatePkceChallenge(codeVerifier)
       const wrongToken = 'WRONG6'
 
-      await emailLogin({ email, codeChallenge: codeChallenge })
+      await emailLogin({ email, codeChallenge })
       const identifier = createVfnIdentifier({ email, codeChallenge })
+
       // Make 2 failed attempts
       for (let i = 1; i <= 2; i++) {
         await expect(
           emailVerifyOtp({ email, token: wrongToken, codeVerifier, logger })
         ).rejects.toThrow()
+
         const verificationToken = await db.verificationToken.findUnique({
           where: { identifier },
         })
+
         expect(verificationToken?.attempts).toBe(i)
       }
     })
@@ -227,7 +239,7 @@ describe('auth.service', () => {
       const codeChallenge = ssCreatePkceChallenge(codeVerifier)
       const token = 'WRONG6'
 
-      await emailLogin({ email, codeChallenge: codeChallenge })
+      await emailLogin({ email, codeChallenge })
 
       // Make 5 failed attempts
       for (let i = 0; i < 5; i++) {
@@ -253,11 +265,13 @@ describe('auth.service', () => {
       // Token should be deleted
       const vfnIdentifier = createVfnIdentifier({
         email,
-        codeChallenge: codeChallenge,
+        codeChallenge,
       })
+
       const verificationToken = await db.verificationToken.findUnique({
         where: { identifier: vfnIdentifier },
       })
+
       expect(verificationToken).toBeNull()
     })
 

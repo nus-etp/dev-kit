@@ -30,6 +30,7 @@ export const emailLogin = async ({
   const { token, hashedToken } = createAuthToken({ email, codeChallenge })
 
   let issuedAt: Date
+
   try {
     ;({ issuedAt } = await db.verificationToken.create({
       data: {
@@ -53,6 +54,7 @@ export const emailLogin = async ({
         message: 'Please refresh and try again.',
       })
     }
+
     throw error
   }
 
@@ -122,6 +124,7 @@ export const emailVerifyOtp = async ({
     // Expired
     const hasExpired =
       add(hashedToken.issuedAt, { seconds: env.OTP_EXPIRY }) < new Date()
+
     if (
       hasExpired ||
       !isValidToken({ token, email, codeChallenge, hash: hashedToken.token })
@@ -174,6 +177,7 @@ export const emailVerifyOtp = async ({
           'Wrong OTP entered or OTP already used, make sure to use the OTP that corresponds to the 3 character prefix.',
       })
     }
+
     throw error
   }
 }

@@ -18,7 +18,7 @@ const handler = async (req: NextRequest) => {
     router: appRouter,
     req,
     allowBatching: false,
-    createContext: ({ resHeaders }) =>
+    createContext: async ({ resHeaders }) =>
       createTRPCContext({
         headers: req.headers,
         resHeaders,
@@ -27,6 +27,7 @@ const handler = async (req: NextRequest) => {
       if (error.code === 'UNAUTHORIZED') {
         ctx?.session.destroy()
       }
+
       console.error(`>>> tRPC Error on '${path}'`, error)
     },
   })
@@ -34,6 +35,7 @@ const handler = async (req: NextRequest) => {
   if (env.NEXT_PUBLIC_APP_VERSION) {
     response.headers.set(APP_VERSION_HEADER_KEY, env.NEXT_PUBLIC_APP_VERSION)
   }
+
   return response
 }
 

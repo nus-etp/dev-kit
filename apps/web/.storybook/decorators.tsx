@@ -31,9 +31,7 @@ export const AppDecorator: Decorator = (Story, context) => {
         shouldDehydrateQuery: (query) =>
           defaultShouldDehydrateQuery(query) ||
           query.state.status === 'pending',
-        shouldRedactErrors: () => {
-          return false
-        },
+        shouldRedactErrors: () => false,
       },
       hydrate: {
         deserializeData: SuperJSON.deserialize,
@@ -42,9 +40,9 @@ export const AppDecorator: Decorator = (Story, context) => {
   })
 
   const baseUrl =
-    typeof window !== 'undefined'
-      ? window.location.origin
-      : 'http://localhost:6006'
+    typeof window === 'undefined'
+      ? 'http://localhost:6006'
+      : window.location.origin
 
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
@@ -58,6 +56,7 @@ export const AppDecorator: Decorator = (Story, context) => {
           headers() {
             const headers = new Headers()
             headers.set('x-trpc-source', 'storybook')
+
             return headers
           },
         }),

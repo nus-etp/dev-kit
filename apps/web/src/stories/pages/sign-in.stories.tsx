@@ -21,6 +21,7 @@ const meta: Meta<typeof SignInPageComponent> = {
 }
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const LoginStep: Story = {}
@@ -64,8 +65,9 @@ export const VerifyOtpStep: Story = {
 export const VerifyOtpStepError: Story = {
   play: async ({ canvas, context, userEvent }) => {
     await VerifyOtpStep.play?.(context)
-    await waitFor(() => {
+    await waitFor(async () => {
       const submitButton = canvas.getByRole('button', { name: 'Log in' })
+
       return userEvent.click(submitButton)
     })
   },

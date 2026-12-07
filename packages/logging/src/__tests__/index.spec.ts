@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createBaseLogger } from '../index'
 
-describe('createBaseLogger', () => {
+describe(createBaseLogger, () => {
   it('builds a request-scoped logger that logs, scopes, and audits', () => {
     const logger = createBaseLogger({
       path: 'test',
@@ -25,8 +25,8 @@ describe('createBaseLogger', () => {
   })
 
   it('exposes a request-less system logger', () => {
-    expect(() =>
+    expect(() => {
       createBaseLogger.system({ path: 'boot' }).info({ message: 'boot' })
-    ).not.toThrow()
+    }).not.toThrow()
   })
 })

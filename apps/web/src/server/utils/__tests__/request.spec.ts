@@ -6,7 +6,7 @@ const buildRequest = (method: string, fetchSite?: string) =>
     headers: fetchSite ? { 'sec-fetch-site': fetchSite } : {},
   })
 
-describe('isCrossSiteRequest', () => {
+describe(isCrossSiteRequest, () => {
   it.each(['cross-site', 'same-site'])(
     'flags a POST with sec-fetch-site %s',
     (fetchSite) => {

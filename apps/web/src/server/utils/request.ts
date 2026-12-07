@@ -20,6 +20,7 @@ export const isCrossSiteRequest = (request: Request): boolean => {
   }
 
   const fetchSite = request.headers.get('sec-fetch-site')
+
   if (fetchSite === null) {
     return false
   }
